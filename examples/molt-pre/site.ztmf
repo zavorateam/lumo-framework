@@ -1,0 +1,48 @@
+molt 0.1
+
+use component bg, theme, back
+use component Badge from "./components/badge.js"
+
+meta {
+  title = "MOLT pre 0.1 — Lumo"
+  lang = "ru"
+  description = "Исполняемый пример предварительного синтаксиса MOLT."
+  style = "./styles.css"
+}
+
+let count: u32 = 0
+
+fn increment(state: State, payload: any) -> Patch {
+  return { count: state.count + 1 }
+}
+
+task heartbeat(pin: Pin) {
+  loop {
+    pin.toggle()
+    await delay(500.ms)
+  }
+}
+
+struct Point {
+  x: f32,
+  y: f32
+}
+
+enum Theme {
+  light,
+  dark
+}
+
+body {
+  cont {
+    <main class="page">
+      <h1>MOLT pre + ZTMF components</h1>
+      <p>Счётчик: <output data-molt-state="count">0</output></p>
+      <button type="button" data-molt-action="increment" data-molt-payload="{}">
+        Увеличить
+      </button>
+      <div data-molt-component="Badge"></div>
+    </main>
+  }
+  components = bg {color: "var(--page-bg)"}, theme {bottom-right}, back {bottom-left, "/"}, Badge {label: "Lumo component"}
+}
