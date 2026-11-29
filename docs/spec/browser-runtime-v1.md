@@ -164,7 +164,7 @@ Routes are declared in the site manifest and compiled into a deterministic route
 - named single-segment parameters, for example `/users/:userId`;
 - the root route `/`.
 
-Wildcards, optional segments, regular-expression routes and runtime route registration are not part of v1. Parameter names are unique within a route. A static segment takes precedence over a parameter segment at the same position; route patterns that remain ambiguous after this rule are rejected at build time.
+Wildcards, optional segments, regular-expression routes and runtime route registration are not part of v1. Parameter names are unique within a route and cannot be named `__proto__`, `prototype` or `constructor`. A static segment takes precedence over a parameter segment at the same position; route patterns that remain ambiguous after this rule are rejected at build time.
 
 The router exposes read-only route data to expressions:
 
