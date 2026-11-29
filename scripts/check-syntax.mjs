@@ -16,7 +16,8 @@ const sourceFiles = [
   "legacy/prototype/bg/blob.js",
   "legacy/prototype/bg/cnprtcl.js",
   "legacy/prototype/bg/cubic.js",
-  "examples/molt-pre/components/badge.js"
+  "examples/molt-pre/components/badge.js",
+  "examples/apps/timeline-editor/components/timeline-editor.js"
 ];
 
 let failed = false;

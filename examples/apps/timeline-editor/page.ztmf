@@ -6,6 +6,7 @@ meta {
   title = "Timeline Editor Pro"
   lang = "ru"
   description = "Timeline data editor with local JSON import/export and Gist synchronization."
+  style = "./styles.css"
 }
 
 body {

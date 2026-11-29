@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { parseZtmf } from "../src/language/parser.mjs";
+import { buildProject } from "../src/compiler/index.mjs";
+
+const pagePath = new URL("../examples/apps/timeline-editor/page.ztmf", import.meta.url);
+const modulePath = new URL("../examples/apps/timeline-editor/components/timeline-editor.js", import.meta.url);
+
+test("Timeline Editor ZTMF port builds a same-origin component bundle", async () => {
+  const source = await readFile(pagePath, "utf8");
+  const ast = parseZtmf(source);
+  assert.equal(ast.version, "1.0");
+  assert.deepEqual(ast.body.components.map((item) => item.name), ["TimelineEditor"]);
+
+  const temp = await mkdtemp(path.join(os.tmpdir(), "lumo-timeline-editor-"));
+  const outDir = path.join(temp, "site");
+  try {
+    const result = await buildProject({
+      entry: pagePath.pathname,
+      outDir,
+      projectRoot: path.dirname(pagePath.pathname)
+    });
+    assert.ok(result.manifest.componentModules.TimelineEditor);
+    assert.equal(result.manifest.styles.length, 1);
+    const moduleUrl = new URL(result.manifest.componentModules.TimelineEditor, "file://" + outDir + "/_lumo/manifest.json");
+    const emitted = await readFile(moduleUrl, "utf8");
+    assert.match(emitted, /lumo\.component|apiVersion: 1/);
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});
+
+test("Timeline Editor port never persists Gist tokens or interpolates record content into HTML", async () => {
+  const moduleSource = await readFile(modulePath, "utf8");
+  assert.match(moduleSource, /let gistToken = null/);
+  assert.doesNotMatch(moduleSource, /localStorage\.(?:getItem|setItem|removeItem)\(['"]tl_gist_token/);
+  assert.match(moduleSource, /Authorization['"]?\s*:\s*`Bearer \$\{token\}`/);
+  assert.match(moduleSource, /function safeMediaUrl/);
+  assert.match(moduleSource, /image\.src = previewUrl/);
+  assert.match(moduleSource, /title\.textContent = String\(displayTitle\)/);
+  assert.doesNotMatch(moduleSource, /div\.innerHTML\s*=/);
+  assert.doesNotMatch(moduleSource, /window\.LumoBackgrounds/);
+  assert.match(moduleSource, /20 \* 1024 \* 1024/);
+  assert.match(moduleSource, /value\.length > 10000/);
+});
+
+test("Timeline Editor component owns and releases asynchronous resources", async () => {
+  const moduleSource = await readFile(modulePath, "utf8");
+  for (const token of [
+    "pendingTimers", "pendingFrames", "activeReaders", "objectUrls",
+    "teardownController.abort()", "URL.revokeObjectURL(url)", "reader.abort()"
+  ]) assert.ok(moduleSource.includes(token), "missing teardown handling: " + token);
+  assert.match(moduleSource, /shadow\.replaceChildren\(\)/);
+});
