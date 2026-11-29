@@ -4,7 +4,7 @@
 - **Contract identifier:** `lumo.component/1`
 - **Applies to:** declarative ZTMF components and JavaScript ES module components
 
-The component system has one contract. A declarative component is compiled into the same runtime descriptor consumed by a JavaScript component. There is no separate lifecycle or prop model for the two forms.
+The component system has one contract. A declarative component is compiled into the same runtime descriptor consumed by a JavaScript component. There is no separate lifecycle or prop model for the two forms. The compiler-generated descriptor and authored JavaScript descriptor are validated by the same runtime validator.
 
 ## 1. Design requirements
 
@@ -84,7 +84,7 @@ The descriptor fields are:
 | `events` | Optional map of emitted event names to JSON value types. |
 | `create(context)` | Required synchronous factory returning a component instance. |
 
-The factory MUST NOT return a Promise. The returned instance MUST contain `root` and a synchronous `destroy()` method. `connected()` and `update()` are optional synchronous hooks. The `root` MUST be one detached HTML Element whose `localName` matches the descriptor's `root`. A component cannot return multiple roots or a DocumentFragment in v1.
+The factory MUST NOT return a Promise. The returned instance MUST contain `root` and a synchronous `destroy()` method. `connected()` and `update()` are optional synchronous hooks. If the component declares props, `update()` SHOULD be implemented; if omitted, the component is recreated when any prop changes, with the old instance destroyed after the replacement is prepared. The `root` MUST be one detached HTML Element whose `localName` matches the descriptor's `root`. A component cannot return multiple roots or a DocumentFragment in v1.
 
 The framework inserts the root itself. A component owns that root and its descendants, but not its parent, siblings or the global document. The framework MUST NOT wrap every component in an extra generic element: the declared root is the actual DOM root.
 
@@ -119,7 +119,7 @@ The factory receives a scoped context object:
 
 The context object and its members are stable for the component instance. They do not expose a mutable store reference or the native event object. Component event details must be JSON-compatible and match the event type declared in the descriptor.
 
-A store subscription automatically belongs to the component lifetime. Explicitly invoking the returned unsubscribe function is still permitted and idempotent.
+A store subscription automatically belongs to the component lifetime. Explicitly invoking the returned unsubscribe function is still permitted and idempotent. Cleanup registered through `onCleanup` is synchronous; asynchronous cleanup is not part of v1.
 
 ## 5. Lifecycle
 
