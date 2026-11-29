@@ -16,6 +16,7 @@ test("package metadata declares Apache-2.0 while remaining unpublished", async (
   const pkg = JSON.parse(await read("package.json"));
   assert.equal(pkg.name, "lumo-framework");
   assert.equal(pkg.license, "Apache-2.0");
+  assert.equal(pkg.type, "module");
   assert.equal(pkg.private, true);
   assert.equal(pkg.engines.node, ">=22");
   assert.equal(typeof pkg.scripts.check, "string");
@@ -53,7 +54,7 @@ test("browser runtime contract specifies state, events, routing and recovery", a
 test("declarative and JavaScript components share one versioned lifecycle", async () => {
   const spec = await read("docs/spec/component-contract-v1.md");
   assert.match(spec, /lumo\.component\/1/);
-  assert.match(spec, /same contract/);
+  assert.match(spec, /one contract/);
   assert.match(spec, /create\(context\)/);
   assert.match(spec, /AbortSignal/);
   assert.match(spec, /single root/);
