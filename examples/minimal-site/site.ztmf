@@ -1,0 +1,26 @@
+ztmf 1
+
+site {
+  meta {
+    name: "Lumo Example"
+    language: "en"
+    base: "/"
+  }
+
+  state {
+    count: 0
+  }
+
+  imports {
+    component Counter from "./components/counter.ztmf"
+    module actions from "./actions.js"
+  }
+
+  routes {
+    route "/" from "./pages/home.ztmf"
+  }
+
+  navigation {
+    item "Home" to "/"
+  }
+}
