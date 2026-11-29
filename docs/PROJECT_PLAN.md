@@ -149,16 +149,16 @@ Those results validate the historical MOLT-pre 0.1 implementation only. They are
 
 ### Stage 10.1 — ZTMF 1.0 source and MOLT runtime expansion
 
-**IN PROGRESS — revised implementation and CI evidence not yet verified.**
+**SUCCESS — integrated preview scope. Not a stable or production release.**
 
-Owner-approved decisions:
-- source declaration is exactly <!DOCTYPE ztmf 1.0>;
-- keep body { cont { ... } components = ... } as the ZTMF content/component layer;
+Owner-approved decisions implemented:
+- source declaration is exactly **&lt;!DOCTYPE ztmf 1.0&gt;**;
+- keep **body { cont { ... } components = ... }** as the ZTMF content/component layer;
 - allow the implemented MOLT expression subset in component props and recalculate values from current state snapshots;
 - keep programming execution flexible: direct runtime calls, explicit tasks, cooperative pause/stop/yield/sleep and a replaceable scheduler;
 - do not impose a React-/Angular-style component or execution model.
 
-Implementation scope in this increment:
+Delivered in branch **work/molt-precompiler-v2**:
 - ZTMF 1.0 parser contract; the old MOLT-pre 0.1 source header is rejected;
 - parsed MOLT expression trees for named and positional component properties;
 - generated component-props resolver evaluated against the current app state;
@@ -167,9 +167,14 @@ Implementation scope in this increment:
 - copied task runtime module in the static build;
 - updated examples, package scripts, source-format specification, ADR, README and CI contract checks.
 
+**Verification evidence for source commit 2d6d7b62d5f590010c9cf8b93660c5a2815c2646:**
+- [Lumo CI run 46273372235](https://github.com/zavorateam/lumo-framework/actions/runs/46273372235) — SUCCESS. Node 22 and Node 24 jobs passed; 17/17 tests passed on Node 22; npm audit --omit=dev --audit-level=high reported 0 vulnerabilities; ZTMF CLI check/build smoke tests, output/manifest checks and SPDX SBOM generation/upload passed.
+- [CodeQL run 46273372280](https://github.com/zavorateam/lumo-framework/actions/runs/46273372280) — SUCCESS. CodeQL analyzed 21/21 JavaScript files and uploaded SARIF results. This records successful analysis execution; it is not a claim that the repository has no security alerts.
+- [Secret Scanning run 46273372327](https://github.com/zavorateam/lumo-framework/actions/runs/46273372327) — SUCCESS. The workflow checks out full history (fetch-depth: 0); TruffleHog reported 0 verified and 0 unverified secrets for the scanned history.
+
 The task scheduler is cooperative rather than preemptive. A task can be paused or stopped at runtime checkpoints and managed sleep/yield boundaries, but arbitrary synchronous JavaScript and promises that ignore AbortSignal cannot be forcibly interrupted.
 
-The canonical MOLT grammar and semantics remain an external dependency. The implementation is still a preliminary subset and must not be described as fully MOLT-compatible until compared with the canonical MOLT specification. CI, CodeQL and Secret Scanning results for this increment must be recorded only after workflows complete on its new commit.
+The canonical MOLT grammar and semantics remain an external dependency. The implementation is still a preliminary subset and must not be described as fully MOLT-compatible until compared with the canonical MOLT specification. Full language conformance, multi-route compilation, routing, dev server/HMR, browser/accessibility/visual QA and release-readiness gates remain outstanding.
 
 ### Stage 11 — release readiness and distribution
 
