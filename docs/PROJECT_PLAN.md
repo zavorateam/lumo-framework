@@ -36,11 +36,11 @@ Create explicit project instructions, normative compliance mapping, a tracked im
 
 **Acceptance:** clean dependency install; syntax checks and bootstrap tests pass; no changes to the default branch.
 
-### Stage 2 — CI and supply-chain quality gates
+### Stage 2 — CI, supply-chain checks and draft release automation
 
-Add pull-request and branch CI, syntax/tests, security scanning, dependency review, secret scanning and GitHub Actions hardening. Ensure any existing Pages deployment can only run after validation and does not publish an unverified build.
+Add pull-request and branch CI, syntax/tests, CodeQL, dependency review, secret scanning and GitHub Actions hardening. Ensure any existing Pages deployment can only run after validation and does not publish an unverified build. Add tag-driven creation of a draft GitHub Release containing source archives, SPDX SBOM and checksums.
 
-**Acceptance:** required CI checks pass on the work branch; permissions are minimal; external Actions are pinned to full commit SHAs; no workflow publishes the package or deploys the website repository.
+**Acceptance:** Node 22/24 CI passes; secret scanning passes; CodeQL completes; dependency review is exercised on a PR before merge; Pages deployment is gated on successful CI; draft-release workflow passes on a test tag only after owner approval. Do not publish npm packages or publish the draft as a stable release.
 
 **Owner checkpoint:** stop after Stages 1–2 and review the diff, test results, licensing and distribution decisions.
 
@@ -68,9 +68,9 @@ Test with Tailwind Preflight enabled and disabled, Tailwind v4 class scanning, C
 
 Complete parser/runtime/browser tests, security tests, performance budgets, browser matrix, API documentation, examples, migration guide, SBOM and release validation.
 
-### Stage 8 — GitHub Release automation
+### Stage 8 — public release approval
 
-Create a tag-driven GitHub Release only after release gates pass. Release artifacts must have checksums and machine-readable provenance/SBOM where supported. npm publication remains disabled until the owner approves a license and distribution channel.
+Review and publish the draft GitHub Release only after Stage 7 passes, the license has been approved and the owner explicitly approves the release. npm publication remains disabled until its package scope and distribution contract are separately approved.
 
 **Owner checkpoint:** stop after Stages 7–8. No stable release is declared until the release checklist is independently verified.
 
@@ -95,7 +95,7 @@ A release candidate must pass:
 ## Explicit constraints
 
 - The website repository is read-only until the downstream migration phase.
-- No npm publish, production deploy, release creation, default-branch merge or repository-setting change is included in the current implementation authorization.
+- No npm publish, production deploy, published release, default-branch merge or repository-setting change is included in the current implementation authorization.
 - Do not select a project license, npm scope, browser support matrix or breaking-change policy by assumption.
 - Do not claim the old README examples define the complete language grammar.
 - Do not label bootstrap tests as complete product test coverage.
