@@ -100,6 +100,9 @@ test("Kaleidoskopus ZTMF port removes remote renderer dependencies", async () =>
   assert.match(component, /canvas\.toBlob/);
   assert.match(component, /api\.open-meteo\.com/);
   assert.match(component, /navigator\.geolocation/);
+  assert.match(component, /frame = requestAnimationFrame\(render\)/);
+  assert.match(component, /baseColor = temp < 0 \? "#477db6"/);
+  assert.doesNotMatch(component, /let weatherColor/);
   assert.match(component, /lifetime\.abort\(\)/);
   assert.match(component, /observer\?\.disconnect\(\)/);
   assert.doesNotMatch(component, /cdnjs\.cloudflare\.com|cdn\.tailwindcss\.com|window\.PIXI|saveAs\(/);

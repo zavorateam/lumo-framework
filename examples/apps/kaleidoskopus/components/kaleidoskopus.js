@@ -120,7 +120,6 @@ export default Object.freeze({
     let baseColor = colorInput.value;
     let speed = Number(speedInput.value);
     let sectors = Number(symmetrySelect.value);
-    let weatherColor = null;
     let currentAmplitude = 0;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -184,7 +183,7 @@ export default Object.freeze({
     }
 
     function render(time) {
-      if (destroyed) return;
+      if (destroyed || document.hidden) return;
       if (time - lastFrame < 33) {
         frame = requestAnimationFrame(render);
         return;
@@ -264,6 +263,9 @@ export default Object.freeze({
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, width, height);
       meterFill.style.width = Math.round(currentAmplitude * 100) + "%";
+      if (!reducedMotion.matches && !document.hidden) {
+        frame = requestAnimationFrame(render);
+      }
     }
 
     function stopRender() {
@@ -350,7 +352,6 @@ export default Object.freeze({
     function updateColour(value) {
       baseColor = value;
       colorInput.value = value;
-      weatherColor = null;
       syncRender();
     }
 
@@ -380,9 +381,8 @@ export default Object.freeze({
           const current = result.current;
           if (!current || !Number.isFinite(current.temperature_2m)) throw new Error("Weather response is incomplete");
           const temp = current.temperature_2m;
-          const hue = temp < 0 ? 210 : temp < 12 ? 185 : temp < 24 ? 35 : 5;
-          weatherColor = "hsl(" + hue + " 42% 52%)";
-          baseColor = "#a85c42";
+          baseColor = temp < 0 ? "#477db6" : temp < 12 ? "#4b9b9a" : temp < 24 ? "#b69a62" : "#b65b42";
+          colorInput.value = baseColor;
           weatherOutput.textContent = "Local weather · " + temp + "°C · humidity " + current.relative_humidity_2m + "% · visual palette adapted.";
           syncRender();
         } catch (error) {
