@@ -134,19 +134,18 @@ The current implementation rejects local path escape and executable/remote resou
 
 ### Stage 10 — integrated MOLT-pre compiler milestone
 
-**CURRENT DELIVERY: PARTIAL / PREVIEW.**
+**SUCCESS at integrated preview scope. Not a stable release.**
 
-This milestone consists of the MOLT-pre tokenizer/parser, code generator, one-page static compiler, CLI, browser state/action runtime, ZTMF component tail, a working example project and automated tests.
+The integrated MOLT-pre milestone is implemented on branch `work/molt-precompiler-v2` and passed the Stage 10 preview gates on code commit `e2077e9e88a3c1dc88110a1f3bb28cfc2949d6a3`:
 
-Stage 10 acceptance requires:
-1. Node 22 and 24 CI green on the final branch head.
-2. CodeQL and Secret Scanning successful on that same head.
-3. Parser, compiler, static output and runtime unit tests passing.
-4. A clean static build from the example project.
-5. Resource traversal and unsafe-action rejection tests.
-6. Documentation explicitly describing the supported subset and omissions.
+- Lumo CI run [`46270202948`](https://github.com/zavorateam/lumo-framework/actions/runs/46270202948): Node 22 and Node 24 jobs succeeded. Each job ran the syntax/source-contract tests, production dependency audit, CLI `check`, CLI static `build`, output-file checks, manifest checks and SPDX SBOM generation/upload.
+- CodeQL run [`46270203013`](https://github.com/zavorateam/lumo-framework/actions/runs/46270203013): workflow succeeded and reported 20/20 JavaScript files scanned. This is scan execution evidence, not proof that no vulnerabilities exist.
+- Secret Scanning run [`46270202922`](https://github.com/zavorateam/lumo-framework/actions/runs/46270202922): configured full-history scan workflow succeeded.
+- The parser/compiler/runtime suite passed; tests cover MOLT declaration parsing, the ZTMF component tail, action generation, raw HTML/CSS body boundaries, unsupported-version rejection, static build output, project-root traversal rejection and atomic global-state patch validation.
 
-Passing Stage 10 does not mean stable release readiness. The complete canonical MOLT integration, multi-route compiler, Dev Server/HMR, Markdown/HTML frontends, Tailwind/browser QA and release asset pipeline remain later work.
+The build emits a one-page static site with relative runtime, manifest, stylesheet and component paths, including deployment below a site subpath. The npm package remains private; no release, tag, npm publication, deployment or website migration was performed.
+
+Passing this milestone means the preliminary MOLT-pre compiler slice is executable and reproducibly checked. It does not mean stable release readiness. The complete canonical MOLT integration, multi-route compiler, Dev Server/HMR, Markdown/HTML frontends, Tailwind/browser QA, accessibility and release asset pipeline remain later work.
 
 ### Stage 11 — release readiness and distribution
 
