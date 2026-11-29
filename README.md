@@ -1,72 +1,113 @@
 # Lumo Framework
 
-**Lumo** — browser-first JavaScript framework for static websites and interactive browser applications.
+**Lumo** — browser-first JavaScript framework and static-site compiler.
 
-> **Status: active redesign.** There is no stable public API or release yet. The repository currently contains the foundation and draft architecture specifications; the new compiler, runtime, CLI and browser build are not implemented.
+> **Current state: MOLT pre 0.1 implementation.** This branch contains an executable preliminary language parser, JavaScript code generator, static one-page compiler, CLI and browser runtime. It is not a stable MOLT language release or a production-ready multi-route framework.
 
-## Product architecture
+## Source language
 
-- **ZTMF v1** — new versioned declarative source language for site manifests, pages and components.
-- **Compiler** — separate ZTMF, Markdown and HTML frontends lowered into one validated intermediate representation.
-- **Browser runtime** — static-first startup, SPA navigation, application-wide reactive state and component lifecycle.
-- **Tooling** — one compiler pipeline for the development server and static production builds.
+A .ztmf file is a web-oriented pre-form of the user's MOLT programming language. It combines MOLT-like declarations and typed programming constructs with the recognizable ZTMF HTML content and component declaration:
 
-The first-class product is a browser application compiled into static files and deployed without a required application backend.
+~~~molt
+molt 0.1
 
-## Source formats
+use component bg, theme, back
+use component Badge from "./components/badge.js"
 
-| Extension | Purpose |
-|---|---|
-| `.ztmf` | Lumo's own versioned declarative language |
-| `.md` | CommonMark-compatible Markdown with documented mini-MD extensions |
-| `.html` | Authored HTML document input |
+meta {
+  title = "My MOLT page"
+  lang = "en"
+}
 
-ZTMF v1 begins with `ztmf 1`. Its syntax is new and intentionally incompatible with the old prototype. The previous `<meta>/<body>`, `cont`, Blocky and `components = { ... }` forms are unsupported. No compatibility adapter or fallback parser will be provided.
+let count: u32 = 0
 
-## Architecture documents
+fn increment(state: State, payload: any) -> Patch {
+  return { count: state.count + 1 }
+}
 
-- [ZTMF Language v1](docs/spec/ztmf-language-v1.md)
-- [Compiler Pipeline](docs/spec/compiler-pipeline.md)
-- [Browser Runtime v1](docs/spec/browser-runtime-v1.md)
-- [Component Contract v1](docs/spec/component-contract-v1.md)
-- [ADR 0001 — New ZTMF language](docs/adr/0001-new-ztmf-language.md)
-- [ADR 0002 — Browser runtime and global state](docs/adr/0002-browser-runtime-and-global-state.md)
+body {
+  cont {
+    <main>
+      <output data-molt-state="count">0</output>
+      <button data-molt-action="increment">+</button>
+      <div data-molt-component="Badge"></div>
+    </main>
+  }
 
-## Minimal example
+  components = bg {color: "var(--page-bg)"}, theme {bottom-right}, back {bottom-left, "/"}
+}
+~~~
 
-A minimal project example is available in [`examples/minimal-site/`](examples/minimal-site/site.ztmf). It demonstrates a site manifest, route, page, declarative component, JavaScript action and JavaScript component descriptor.
+MOLT constructs in this preliminary implementation include let, fn, task, struct, enum, match, if, while, loop, await, typed parameters, expressions and numeric unit literals such as 500.ms.
 
-The examples are specification fixtures. They are not yet executable because the parser, compiler and browser runtime have not been implemented.
+The ZTMF component list deliberately retains the shape "components = name { ... }, ...". The content area retains "cont { ... }" for authored HTML. The previous meta/body source format and Blocky parser are not runtime compatibility modes.
 
-## Distribution priorities
+See the MOLT pre 0.1 source specification in docs/spec/molt-pre-ztmf-v0.1.md and ADR 0003 in docs/adr/0003-molt-pre-source-language.md.
 
-1. GitHub Releases with versioned source archives, checksums, SBOM and the compiled browser build.
-2. A directly usable browser build that can be deployed as static files.
-3. npm as an additional package distribution channel.
-
-The project uses Apache-2.0. The npm package currently remains private until its entrypoints exist and the release gates pass. Public releases, npm publication and production deployment require their respective release actions; implementation work does not authorize them automatically.
-
-## Historical prototype
-
-The old prototype is isolated under [`legacy/prototype/`](legacy/prototype/README.md) for historical inspection. It is not part of the new runtime and is not a compatibility layer.
-
-## Development checks
+## Quick start
 
 Requirements: Node.js 22 or newer.
 
-```sh
+~~~sh
 npm ci
 npm run check
-```
+npm run molt:check
+npm run molt:build
+~~~
 
-Current checks validate JavaScript syntax in the historical archive and selected architecture/specification contracts. They do not prove parser, runtime, browser, accessibility or release readiness.
+Or use the CLI directly:
 
-## Governance
+~~~sh
+node src/cli.mjs check examples/molt-pre/site.ztmf
+node src/cli.mjs build examples/molt-pre/site.ztmf --out dist
+~~~
 
-The implementation follows [AGENTS.md](AGENTS.md), the [implementation plan](docs/PROJECT_PLAN.md), the [Design Canon compliance map](docs/governance/NORMATIVE_COMPLIANCE.md) and the [release gate](docs/governance/RELEASE_GATE.md).
+The build creates a static browser site in dist/:
+- index.html
+- _lumo/manifest.json
+- _lumo/actions.mjs
+- _lumo/runtime.js
+- copied CSS, favicon and imported JavaScript components
 
-The downstream website repository remains read-only until the separately authorised migration stage.
+Open the output through a static HTTP server. The compiler does not need an application backend.
+
+## Runtime model
+
+The browser runtime provides one application-wide state store, immutable snapshots, synchronous action reducers, atomically validated patches, DOM state bindings and event delegation. The built-in component names are bg, theme and back. JavaScript components use a versioned descriptor and explicit lifecycle cleanup.
+
+Dynamic state values are inserted with textContent. Imported JavaScript component modules are trusted project code and are not sandboxed. The authored HTML inside cont is also trusted project source; it is not sanitized.
+
+## Current implementation limits
+
+MOLT pre 0.1 is intentionally a small compiler slice:
+- one source file produces one static page;
+- the compiler supports the documented MOLT subset, not the complete canonical MOLT language;
+- declared types are parsed but not statically checked;
+- struct and enum lowering is preliminary;
+- component property blocks support simple literal key/value pairs, not arbitrary MOLT expressions;
+- module imports other than JavaScript component modules are not linked;
+- no multi-route router, Dev Server, HMR, Markdown frontend, standalone HTML frontend or incremental compilation yet;
+- no browser automation, accessibility audit, Tailwind visual suite or cross-browser release suite yet.
+
+The complete MOLT grammar and semantics must be aligned with the canonical MOLT project specification before calling this syntax stable.
+
+## Distribution
+
+1. GitHub Releases and a compiled browser build are the primary channels.
+2. npm is also intended.
+
+The project is licensed under Apache-2.0. The package remains private while the compiler/runtime API is being completed. No release, npm publication, production deployment or downstream website migration is performed automatically by a successful CI run.
+
+## Repository scope
+
+The historical prototype is preserved under legacy/prototype/ only for inspection. It is not imported by the new runtime.
+
+The downstream repository zavorateam/zavorateam.github.io remains read-only until Lumo is implemented and explicitly accepted for migration.
+
+## Engineering governance
+
+See AGENTS.md, the implementation plan, the Design Canon compliance map and the release gate.
 
 ## License
 
-[Apache License, Version 2.0](LICENSE).
+Apache License, Version 2.0.
