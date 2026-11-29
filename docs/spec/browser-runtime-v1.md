@@ -129,7 +129,7 @@ The reducer returns either `null` (no state change) or a plain object patch. A p
 - may not contain `__proto__`, `prototype` or `constructor` keys;
 - is validated completely before any state is committed.
 
-A valid patch is applied atomically and increments the state version once. A reducer that throws, returns a Promise, returns an invalid patch or exceeds the action execution budget causes a typed action error and no state change. The runtime MUST NOT automatically replay an action.
+A valid patch is applied atomically and increments the state version once. A reducer that throws, returns a Promise or returns an invalid patch causes a typed action error and no state change. The runtime MUST NOT automatically replay an action. Reducers are required by contract to be bounded and non-blocking; synchronous JavaScript cannot be safely preempted by the runtime. Action duration is measured by tests and diagnostics, not by an unsafe attempt to interrupt the function.
 
 Actions are transition functions, not effect handlers. Asynchronous work such as network access belongs in a component or an explicitly imported application controller. After the work completes, it may call the application's declared dispatch API with a serializable result payload. The component's AbortSignal must be used to cancel work when that component is destroyed.
 
@@ -202,7 +202,7 @@ A navigation is an atomic transaction:
 
 If any step before commit fails, the current view and application state remain intact. The URL is not advanced to the failed destination. A typed error is reported. The user may retry or use native full-document navigation as a recovery path.
 
-A newer navigation aborts stale fetches and preparation work through AbortController. Aborted navigation is not reported as an application failure.
+A newer navigation aborts stale fetches and preparation work through AbortController. Aborted navigation is not reported as an application failure. For a failed `popstate` transition, the browser URL has already changed; the runtime falls back to a full-document reload of that URL so the static host can serve the generated route document.
 
 ### 6.4 History and reload
 
@@ -210,7 +210,7 @@ A newer navigation aborts stale fetches and preparation work through AbortContro
 - Explicit replace navigation uses `history.replaceState()`.
 - Back/forward navigation is handled through `popstate`.
 - A full reload of a declared route serves the statically generated page for that route.
-- The router never relies on a query-string filename convention or direct fetching of source `.ztmf` files.
+- The router never relies on a query-string filename convention or direct fetching of source `.ztmf` files. Route declarations use a leading slash, no trailing slash except for `/`, static path segments and named single-segment parameters. Incoming trailing slashes are normalized to the canonical no-trailing-slash form; query and fragment are preserved separately. Encoded slash/backslash, invalid percent-encoding and dot segments are rejected.
 
 The build/deployment configuration must provide a static-host fallback only where the host requires it. This is a deployment concern, not a mandatory application backend.
 
