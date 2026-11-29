@@ -80,10 +80,10 @@ function renderDocument(ast, manifest) {
     styles,
     "</head>",
     "<body>",
-    '<div data-molt-root data-molt-manifest="/_lumo/manifest.json">',
+    '<div data-molt-root data-molt-manifest="./_lumo/manifest.json">',
     content,
     "</div>",
-    '<script type="module" src="/_lumo/runtime.js"></script>',
+    '<script type="module" src="./_lumo/runtime.js"></script>',
     "</body>",
     "</html>",
     ""
@@ -121,7 +121,7 @@ async function copyResource(root, sourcePath, outputRoot, outputName) {
   const destination = path.join(outputRoot, outputName);
   await mkdir(path.dirname(destination), { recursive: true });
   await copyFile(input, destination);
-  return "/" + outputName.split(path.sep).join("/");
+  return "./" + outputName.split(path.sep).join("/");
 }
 
 async function buildIntoStage(ast, root, stage, compileResult) {
@@ -130,7 +130,8 @@ async function buildIntoStage(ast, root, stage, compileResult) {
   if (typeof ast.meta.style === "string") {
     for (const raw of ast.meta.style.split(",").map((s) => s.trim()).filter(Boolean)) {
       const file = await resolveLocalFile(root, raw);
-      const name = "assets/" + safeAssetName(file);
+      const content = await readFile(file);
+      const name = "assets/" + safeAssetName(file, content);
       const href = await copyResource(root, raw, stage, name);
       assets.push(href);
     }
@@ -138,7 +139,8 @@ async function buildIntoStage(ast, root, stage, compileResult) {
   manifest.styles = assets;
   if (typeof ast.meta.icon === "string" && ast.meta.icon.trim()) {
     const file = await resolveLocalFile(root, ast.meta.icon);
-    manifest.icon = await copyResource(root, ast.meta.icon, stage, "assets/" + safeAssetName(file));
+    const content = await readFile(file);
+    manifest.icon = await copyResource(root, ast.meta.icon, stage, "assets/" + safeAssetName(file, content));
   }
 
   for (const imported of ast.imports) {
@@ -147,7 +149,8 @@ async function buildIntoStage(ast, root, stage, compileResult) {
       throw new Error("MOLT pre 0.1 JavaScript components must use .js or .mjs modules: " + imported.from);
     }
     const file = await resolveLocalFile(root, imported.from);
-    const name = "components/" + imported.name + "-" + hash(file) + path.extname(file);
+    const content = await readFile(file);
+    const name = "components/" + imported.name + "-" + hash(content) + path.extname(file);
     const href = await copyResource(root, imported.from, stage, "_lumo/" + name);
     manifest.componentModules[imported.name] = href;
   }

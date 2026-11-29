@@ -85,7 +85,9 @@ test("static build creates a browser-ready output tree and copies local resource
     const manifest = JSON.parse(await readFile(path.join(outDir, "_lumo", "manifest.json"), "utf8"));
     const actions = await readFile(path.join(outDir, "_lumo", "actions.mjs"), "utf8");
     const runtime = await readFile(path.join(outDir, "_lumo", "runtime.js"), "utf8");
-    assert.match(html, /\/_lumo\/runtime\.js/);
+    assert.match(html, /\.\/_lumo\/runtime\.js/);
+    assert.match(html, /data-molt-manifest="\.\/_lumo\/manifest\.json"/);
+    assert.ok(!html.includes('src="/_lumo/'));
     assert.ok(manifest.styles.length === 1);
     assert.ok(manifest.componentModules.Badge);
     assert.match(actions, /export function increment/);
