@@ -46,21 +46,21 @@ class Parser {
 
   parse() {
     this.skipNL();
-    this.expectId("molt");
+    this.expect("<");
+    this.expect("!");
+    this.expectId("DOCTYPE");
+    this.expectId("ztmf");
     const versionToken = this.expectType("number");
     const versionText = this.source.slice(versionToken.start, versionToken.end);
-    if (!/^\d+\.\d+$/.test(versionText)) {
-      this.error('Expected language version in the form "0.1"', versionToken);
-    }
-    if (versionText !== "0.1") this.error("Unsupported MOLT pre version " + versionText, versionToken);
+    this.expect(">");
+    if (!/^\d+\.\d+$/.test(versionText)) this.error('Expected ZTMF version in the form "1.0"', versionToken);
+    if (versionText !== "1.0") this.error("Unsupported ZTMF source version " + versionText, versionToken);
     const ast = {
-      type: "MoltProgram",
-      version: versionText,
-      imports: [], meta: {}, state: {}, functions: [], tasks: [],
-      structs: [], enums: [], body: { html: "", components: [] }
+      type: "ZtmfProgram", format: "ztmf", version: versionText, language: "MOLT",
+      imports: [], meta: {}, state: {}, functions: [], tasks: [], structs: [], enums: [],
+      body: { html: "", components: [] }
     };
     let sawBody = false;
-
     while (!this.isType("eof")) {
       this.skipNL();
       if (this.isType("eof")) break;
@@ -77,10 +77,9 @@ class Parser {
         sawBody = true;
       } else this.error('Unknown top-level declaration "' + this.current.value + '"');
     }
-    if (!sawBody) this.error("A MOLT pre document must contain one body block", this.tokens[this.tokens.length - 1]);
+    if (!sawBody) this.error("A ZTMF document must contain one body block", this.tokens[this.tokens.length - 1]);
     return ast;
   }
-
   parseUse() {
     this.expectId("use");
     let kind = "module";
@@ -458,6 +457,74 @@ class Parser {
   }
 }
 
+function splitTopLevel(source, delimiter = ",") {
+  const parts = [];
+  let start = 0, quote = null, escaped = false, round = 0, square = 0, curly = 0;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (quote) {
+      if (escaped) { escaped = false; continue; }
+      if (ch === "\\") { escaped = true; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") { quote = ch; continue; }
+    if (ch === "(") round++; else if (ch === ")") round--;
+    else if (ch === "[") square++; else if (ch === "]") square--;
+    else if (ch === "{") curly++; else if (ch === "}") curly--;
+    else if (ch === delimiter && round === 0 && square === 0 && curly === 0) {
+      parts.push(source.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(source.slice(start).trim());
+  return parts.filter(Boolean);
+}
+
+function hasTopLevelColon(source) {
+  let quote = null, escaped = false, round = 0, square = 0, curly = 0;
+  for (const ch of source) {
+    if (quote) {
+      if (escaped) { escaped = false; continue; }
+      if (ch === "\\") { escaped = true; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") { quote = ch; continue; }
+    if (ch === "(") round++; else if (ch === ")") round--;
+    else if (ch === "[") square++; else if (ch === "]") square--;
+    else if (ch === "{") curly++; else if (ch === "}") curly--;
+    else if (ch === ":" && round === 0 && square === 0 && curly === 0) return true;
+  }
+  return false;
+}
+
+function parseComponentPropsAst(source) {
+  const text = source.trim();
+  if (!text) return { type: "ObjectExpression", properties: [] };
+  if (hasTopLevelColon(text)) {
+    const parser = new Parser("{" + text + "}");
+    const expression = parser.parseExpression();
+    if (expression.type !== "ObjectExpression" || !parser.isType("eof")) {
+      parser.error("Component properties must form an object");
+    }
+    return expression;
+  }
+  const values = splitTopLevel(text).map((part) => {
+    if (/^[A-Za-z_][A-Za-z0-9_-]*-[A-Za-z0-9_-]+$/.test(part)) {
+      return { type: "Literal", value: part };
+    }
+    const parser = new Parser(part);
+    const expression = parser.parseExpression();
+    if (!parser.isType("eof")) parser.error("Unexpected token in component property");
+    return expression;
+  });
+  const keys = ["position", "target"];
+  return {
+    type: "ObjectExpression",
+    properties: values.map((value, index) => ({key: keys[index] || "arg" + (index + 1), value}))
+  };
+}
 function scanMatchingBrace(source, openIndex) {
   let depth = 0;
   let quote = null;
@@ -513,7 +580,8 @@ function splitBody(raw, fullSource, offset) {
       const open = cursor + match[0].lastIndexOf("{");
       const close = scanMatchingBrace(list, open);
       if (close < 0) throw new MoltSyntaxError('Unclosed props block for component "' + name + '"', fullSource, offset + raw.indexOf(list) + open);
-      components.push({ name, propsSource: list.slice(open + 1, close).trim() });
+      const propsSource = list.slice(open + 1, close).trim();
+      components.push({ name, propsSource, props: parseComponentPropsAst(propsSource) });
       cursor = close + 1;
       while (/\s/.test(list[cursor] || "")) cursor++;
       if (cursor < list.length && list[cursor] !== ",") {
@@ -528,6 +596,7 @@ function splitBody(raw, fullSource, offset) {
   return { html: htmlSource, components };
 }
 
-export function parseMolt(source) {
+export function parseZtmf(source) {
   return new Parser(source).parse();
 }
+

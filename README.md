@@ -1,28 +1,43 @@
 # Lumo Framework
 
-**Lumo** — browser-first JavaScript framework and static-site compiler.
+Lumo is a browser-first framework and static-site compiler. Source files use the .ztmf extension.
 
-> **Current state: MOLT pre 0.1 implementation.** This branch contains an executable preliminary language parser, JavaScript code generator, static one-page compiler, CLI and browser runtime. It is not a stable MOLT language release or a production-ready multi-route framework.
+> Current state: ZTMF 1.0 preview with a preliminary MOLT programming subset. The branch contains an executable parser, JavaScript code generator, static one-page compiler, CLI and browser runtime. It is not a canonical MOLT implementation or a stable production release.
 
-## Source language
+## Source format
 
-A .ztmf file is a web-oriented pre-form of the user's MOLT programming language. It combines MOLT-like declarations and typed programming constructs with the recognizable ZTMF HTML content and component declaration:
+Every source file begins with the exact declaration:
+
+~~~ztmf
+<!DOCTYPE ztmf 1.0>
+~~~
+
+The source combines a preliminary MOLT programming layer with the existing ZTMF authoring layer: body { cont { ... } components = ... }. This is not a separate template language and does not provide a legacy parser or syntax adapter.
 
 ~~~molt
-molt 0.1
+<!DOCTYPE ztmf 1.0>
 
 use component bg, theme, back
 use component Badge from "./components/badge.js"
 
 meta {
-  title = "My MOLT page"
+  title = "ZTMF 1.0 — MOLT"
   lang = "en"
+  style = "./styles.css"
 }
 
 let count: u32 = 0
 
 fn increment(state: State, payload: any) -> Patch {
   return { count: state.count + 1 }
+}
+
+task heartbeat(pin: Pin) {
+  loop {
+    pin.toggle()
+    await task.sleep(500.ms)
+    await task.yield()
+  }
 }
 
 body {
@@ -34,15 +49,16 @@ body {
     </main>
   }
 
-  components = bg {color: "var(--page-bg)"}, theme {bottom-right}, back {bottom-left, "/"}
+  components = bg {color: "var(--page-bg)"},
+               theme {position: "bottom-right"},
+               back {position: "bottom-left", target: "/"},
+               Badge {label: "Counter", value: state.count}
 }
 ~~~
 
-MOLT constructs in this preliminary implementation include let, fn, task, struct, enum, match, if, while, loop, await, typed parameters, expressions and numeric unit literals such as 500.ms.
+The currently implemented MOLT subset parses let, fn, task, struct, enum, match, if, while, loop, await, typed parameters, expressions and numeric unit literals such as 500.ms. It is only an initial executable subset; the canonical MOLT grammar and semantics remain authoritative and still need to be reconciled with this implementation.
 
-The ZTMF component list deliberately retains the shape "components = name { ... }, ...". The content area retains "cont { ... }" for authored HTML. The previous meta/body source format and Blocky parser are not runtime compatibility modes. No compatibility adapter or fallback parser is provided for those legacy formats.
-
-See the MOLT pre 0.1 source specification in docs/spec/molt-pre-ztmf-v0.1.md and ADR 0003 in docs/adr/0003-molt-pre-source-language.md.
+The ZTMF component list deliberately retains components = name { ... }, ... . The content area retains cont { ... } for authored HTML.
 
 ## Quick start
 
@@ -51,8 +67,8 @@ Requirements: Node.js 22 or newer.
 ~~~sh
 npm ci
 npm run check
-npm run molt:check
-npm run molt:build
+npm run ztmf:check
+npm run ztmf:build
 ~~~
 
 Or use the CLI directly:
@@ -67,29 +83,49 @@ The build creates a static browser site in dist/:
 - _lumo/manifest.json
 - _lumo/actions.mjs
 - _lumo/runtime.js
+- _lumo/tasks.js
 - copied CSS, favicon and imported JavaScript components
 
 Open the output through a static HTTP server. The compiler does not need an application backend.
 
 ## Runtime model
 
-The browser runtime provides one application-wide state store, immutable snapshots, synchronous action reducers, atomically validated patches, DOM state bindings and event delegation. The built-in component names are bg, theme and back. JavaScript components use a versioned descriptor and explicit lifecycle cleanup.
+The browser runtime provides one application-wide state store, immutable snapshots, synchronous action reducers, atomically validated patches, DOM state bindings and delegated action events. An action function used as a UI action receives (state, payload, context); context.runtime exposes the app runtime.
 
-Dynamic state values are inserted with textContent. Imported JavaScript component modules are trusted project code and are not sandboxed. The authored HTML inside cont is also trusted project source; it is not sanitized.
+After initialization, the molt:ready event exposes { app, runtime } in event.detail. The returned app object also has app.runtime. This API allows ordinary JavaScript calls without a component framework:
+
+~~~js
+app.runtime.invoke("someFunction", argument);
+const handle = app.runtime.startTask("heartbeat", [pin], { policy: "replace" });
+handle.pause();
+handle.resume();
+handle.stop();
+await handle.promise;
+~~~
+
+Task functions are ordinary asynchronous functions. Lumo supplies an implicit final task context, exposed inside the function as task, with signal, checkpoint(), yield() and sleep(duration). Tasks start only when explicitly invoked. The default execution model is cooperative: pause, stop and scheduling checkpoints take effect when a task reaches the supplied context methods or otherwise observes its signal.
+
+Concurrency policies are parallel, replace, singleton and drop. A scheduler can be supplied when starting a task or changed through app.runtime.configureScheduler({ yield, sleep }). The scheduler contract is cooperative; it does not preempt arbitrary JavaScript or interrupt an unrelated promise that ignores its signal.
+
+Component property blocks accept the implemented MOLT expression subset. Expressions are evaluated against the current state snapshot and refreshed after state commits. JavaScript component instances may implement update(props, context) to reconcile new props. context.props and context.state are live getters, and components can also subscribe to the application store.
+
+The built-in component names are bg, theme and back. JavaScript components use a versioned descriptor and explicit lifecycle cleanup.
+
+Dynamic state values in authored HTML are inserted with textContent. Imported JavaScript component modules and HTML inside cont are trusted project code and are not sandboxed or sanitized.
 
 ## Current implementation limits
 
-MOLT pre 0.1 is intentionally a small compiler slice:
-- one source file produces one static page;
-- the compiler supports the documented MOLT subset, not the complete canonical MOLT language;
-- declared types are parsed but not statically checked;
-- struct and enum lowering is preliminary;
-- component property blocks support simple literal key/value pairs, not arbitrary MOLT expressions;
-- module imports other than JavaScript component modules are not linked;
-- no multi-route router, Dev Server, HMR, Markdown frontend, standalone HTML frontend or incremental compilation yet;
-- no browser automation, accessibility audit, Tailwind visual suite or cross-browser release suite yet.
+- One source file produces one static page; multi-route compilation and browser routing are not implemented.
+- The parser supports a preliminary MOLT subset, not the complete canonical MOLT language.
+- Type annotations are parsed but not statically checked.
+- struct and enum lowering remains preliminary.
+- Component props use the currently implemented expression subset; arbitrary language features not implemented by the parser are not accepted.
+- The task runtime is cooperative, not preemptive.
+- General module imports other than JavaScript component modules are not linked.
+- No Dev Server, HMR, Markdown frontend, standalone HTML frontend or incremental compilation yet.
+- No browser automation, accessibility audit, Tailwind visual suite or cross-browser release suite yet.
 
-The complete MOLT grammar and semantics must be aligned with the canonical MOLT project specification before calling this syntax stable.
+The canonical MOLT specification must be reconciled with the implemented subset before declaring language compatibility or stable syntax.
 
 ## Distribution
 

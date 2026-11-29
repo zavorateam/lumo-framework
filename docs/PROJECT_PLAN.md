@@ -2,7 +2,7 @@
 
 **Plan baseline:** 2026-11-29  
 **Current branch:** work/molt-precompiler-v2  
-**Current milestone:** Stage 10 — integrated MOLT-pre compiler baseline  
+**Current milestone:** ZTMF 1.0 source contract and cooperative MOLT runtime preview  
 **Release status:** preliminary implementation; no public release exists.
 
 ## Product goal
@@ -31,13 +31,15 @@ The application must remain usable without a required backend, hidden telemetry 
 |---|---|
 | License | Apache-2.0 |
 | Distribution | GitHub Releases and compiled browser build first; npm is also intended |
-| Source language | MOLT pre-form plus existing ZTMF component syntax; standalone ZTMF DSL is rejected |
+| Source language | Exact header <!DOCTYPE ztmf 1.0>; preliminary MOLT programming layer plus existing ZTMF component syntax |
 | Legacy compatibility | No old parser, adapter, fallback or implicit syntax conversion |
+| Component props | Implemented MOLT expression subset, evaluated against current state; optional component update lifecycle |
+| Task execution | Explicit async tasks, cooperative task context, direct runtime calls and configurable scheduler/concurrency policy |
 | Branch protection | Do not enable branch protection or repository rulesets |
 | Automated checks | CI, CodeQL and Secret Scanning on pushes and pull requests; scheduled scans retained |
 | Downstream website | Read-only until Lumo is implemented and explicitly accepted |
 
-The canonical MOLT grammar and static semantics remain authoritative. The current MOLT-pre subset must be reconciled with the main MOLT project specification before its syntax is declared stable.
+The canonical MOLT grammar and static semantics remain authoritative. The current preliminary MOLT subset must be reconciled with the main MOLT project specification before its syntax is declared stable.
 
 ## Stage report
 
@@ -55,13 +57,14 @@ Branch protection remains disabled as explicitly requested.
 
 **SUCCESS as an owner-directed redesign; language conformance remains PARTIAL.**
 
-The earlier standalone ZTMF v1 DSL and its ADR are marked superseded. ADR 0003 and docs/spec/molt-pre-ztmf-v0.1.md establish MOLT pre 0.1:
-- MOLT-style let, fn, task, struct, enum, match, typed parameters, expressions and unit literals;
+The earlier standalone ZTMF v1 DSL and its ADR are marked superseded. ADR 0003 and docs/spec/ztmf-1.0-molt-source.md establish the ZTMF 1.0 source contract with a preliminary MOLT programming layer:
+- exact source declaration <!DOCTYPE ztmf 1.0>;
+- preliminary MOLT-style let, fn, task, struct, enum, match, typed parameters, expressions and unit literals;
 - a cont block containing authored HTML;
 - the existing components = name { ... }, ... component declaration shape;
 - explicit imports for JavaScript component modules.
 
-The grammar is an implemented preliminary subset, not the complete canonical MOLT language.
+The grammar is an implemented preliminary subset, not the complete canonical MOLT language. Component properties compile from the implemented expression subset and re-evaluate against state snapshots. Tasks are explicitly started through a runtime with configurable cooperative scheduling and direct function invocation.
 
 ### Stage 4 — parser, AST and JavaScript generation
 
@@ -132,20 +135,41 @@ Verify Tailwind v4 class scanning, Preflight enabled/disabled, CSS scoping, them
 
 The current implementation rejects local path escape and executable/remote resource schemes, validates action patches and avoids eval/Function. It still needs adversarial parser tests, comprehensive XSS/URL/CSS tests, CSP checks, dependency review on PR, browser fault-injection and component lifecycle leak tests.
 
-### Stage 10 — integrated MOLT-pre compiler milestone
+### Stage 10 — initial integrated MOLT-pre 0.1 baseline (historical)
 
-**SUCCESS at integrated preview scope. Not a stable release.**
+**SUCCESS at the previous implementation scope. Superseded as the active source contract by Stage 10.1.**
 
-The integrated MOLT-pre milestone is implemented on branch `work/molt-precompiler-v2` and passed the Stage 10 preview gates on code commit `e2077e9e88a3c1dc88110a1f3bb28cfc2949d6a3`:
+The previous implementation passed its own preview gates on code commit e2077e9e88a3c1dc88110a1f3bb28cfc2949d6a3:
 
-- Lumo CI run [`46270202948`](https://github.com/zavorateam/lumo-framework/actions/runs/46270202948): Node 22 and Node 24 jobs succeeded. Each job ran the syntax/source-contract tests, production dependency audit, CLI `check`, CLI static `build`, output-file checks, manifest checks and SPDX SBOM generation/upload.
-- CodeQL run [`46270203013`](https://github.com/zavorateam/lumo-framework/actions/runs/46270203013): workflow succeeded and reported 20/20 JavaScript files scanned. This is scan execution evidence, not proof that no vulnerabilities exist.
-- Secret Scanning run [`46270202922`](https://github.com/zavorateam/lumo-framework/actions/runs/46270202922): configured full-history scan workflow succeeded.
-- The parser/compiler/runtime suite passed; tests cover MOLT declaration parsing, the ZTMF component tail, action generation, raw HTML/CSS body boundaries, unsupported-version rejection, static build output, project-root traversal rejection and atomic global-state patch validation.
+- Lumo CI run [46270202948](https://github.com/zavorateam/lumo-framework/actions/runs/46270202948): Node 22 and Node 24 jobs succeeded, including source-contract tests, production dependency audit, CLI check/build, output checks, manifest checks and SPDX SBOM generation/upload.
+- CodeQL run [46270203013](https://github.com/zavorateam/lumo-framework/actions/runs/46270203013): workflow succeeded and reported 20/20 JavaScript files scanned. This is scan execution evidence, not proof that no vulnerabilities exist.
+- Secret Scanning run [46270202922](https://github.com/zavorateam/lumo-framework/actions/runs/46270202922): configured full-history scan workflow succeeded.
 
-The build emits a one-page static site with relative runtime, manifest, stylesheet and component paths, including deployment below a site subpath. The npm package remains private; no release, tag, npm publication, deployment or website migration was performed.
+Those results validate the historical MOLT-pre 0.1 implementation only. They are not evidence for the revised ZTMF 1.0 parser, task runtime or reactive component-property implementation below.
 
-Passing this milestone means the preliminary MOLT-pre compiler slice is executable and reproducibly checked. It does not mean stable release readiness. The complete canonical MOLT integration, multi-route compiler, Dev Server/HMR, Markdown/HTML frontends, Tailwind/browser QA, accessibility and release asset pipeline remain later work.
+### Stage 10.1 — ZTMF 1.0 source and MOLT runtime expansion
+
+**IN PROGRESS — revised implementation and CI evidence not yet verified.**
+
+Owner-approved decisions:
+- source declaration is exactly <!DOCTYPE ztmf 1.0>;
+- keep body { cont { ... } components = ... } as the ZTMF content/component layer;
+- allow the implemented MOLT expression subset in component props and recalculate values from current state snapshots;
+- keep programming execution flexible: direct runtime calls, explicit tasks, cooperative pause/stop/yield/sleep and a replaceable scheduler;
+- do not impose a React-/Angular-style component or execution model.
+
+Implementation scope in this increment:
+- ZTMF 1.0 parser contract; the old MOLT-pre 0.1 source header is rejected;
+- parsed MOLT expression trees for named and positional component properties;
+- generated component-props resolver evaluated against the current app state;
+- JavaScript component update(props, context) lifecycle and live props/state context access;
+- task runtime with direct function invocation, task start/run/stop, active task inspection, concurrency policies and scheduler configuration;
+- copied task runtime module in the static build;
+- updated examples, package scripts, source-format specification, ADR, README and CI contract checks.
+
+The task scheduler is cooperative rather than preemptive. A task can be paused or stopped at runtime checkpoints and managed sleep/yield boundaries, but arbitrary synchronous JavaScript and promises that ignore AbortSignal cannot be forcibly interrupted.
+
+The canonical MOLT grammar and semantics remain an external dependency. The implementation is still a preliminary subset and must not be described as fully MOLT-compatible until compared with the canonical MOLT specification. CI, CodeQL and Secret Scanning results for this increment must be recorded only after workflows complete on its new commit.
 
 ### Stage 11 — release readiness and distribution
 
@@ -153,7 +177,7 @@ Prepare reproducible source archives, SBOM, checksums and the compiled browser b
 
 ### Stage 12 — downstream website migration
 
-Only after Lumo has been implemented and accepted, migrate zavorateam/zavorateam.github.io. Rewrite existing .ztmf files to the agreed MOLT-pre or later stable language version, validate every route, asset and interaction, then prepare a separate review and deployment. The website repository remains read-only until this stage is explicitly authorized.
+Only after Lumo has been implemented and accepted, migrate zavorateam/zavorateam.github.io. Rewrite existing .ztmf files to the agreed ZTMF 1.0 source contract and current MOLT layer, validate every route, asset and interaction, then prepare a separate review and deployment. The website repository remains read-only until this stage is explicitly authorized.
 
 ## Release quality gates
 

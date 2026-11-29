@@ -6,12 +6,12 @@ import { buildProject, compileSource } from "./compiler/index.mjs";
 
 function usage() {
   process.stdout.write(
-    "Lumo MOLT pre 0.1\n\n" +
+    "Lumo ZTMF 1.0 — MOLT source\n\n" +
     "Usage:\n" +
     "  lumo check <file.ztmf>\n" +
     "  lumo build <file.ztmf> [--out <directory>]\n\n" +
     "Commands:\n" +
-    "  check   Parse and validate a MOLT-pre source file\n" +
+    "  check   Parse and validate a ZTMF 1.0 source file\n" +
     "  build   Generate a static browser site\n"
   );
 }
@@ -43,7 +43,7 @@ async function main() {
     const result = compileSource(source);
     process.stdout.write(
       "OK: " + path.resolve(entry) +
-      "\nFormat: molt " + result.ast.version +
+      "\nFormat: " + result.ast.format + " " + result.ast.version +
       "\nState keys: " + Object.keys(result.manifest.state).join(", ") +
       "\nFunctions: " + result.ast.functions.length +
       "\nTasks: " + result.ast.tasks.length +

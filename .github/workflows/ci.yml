@@ -47,7 +47,7 @@ jobs:
       - name: Audit production dependency tree
         run: npm audit --omit=dev --audit-level=high
 
-      - name: Smoke-test MOLT CLI and static browser build
+      - name: Smoke-test ZTMF CLI and static browser build
         shell: bash
         run: |
           node src/cli.mjs check examples/molt-pre/site.ztmf
@@ -57,11 +57,12 @@ jobs:
           test -s "$OUT_DIR/_lumo/manifest.json"
           test -s "$OUT_DIR/_lumo/actions.mjs"
           test -s "$OUT_DIR/_lumo/runtime.js"
+          test -s "$OUT_DIR/_lumo/tasks.js"
           node --input-type=module - "$OUT_DIR/_lumo/manifest.json" <<'NODE'
           import { readFile } from "node:fs/promises";
           const file = process.argv[2];
           const manifest = JSON.parse(await readFile(file, "utf8"));
-          if (manifest.format !== "molt-pre/0.1") throw new Error("Unexpected MOLT manifest format");
+          if (manifest.format !== "ztmf/1.0") throw new Error("Unexpected MOLT manifest format");
           if (!manifest.componentModules?.Badge) throw new Error("Missing compiled Badge component");
           NODE
 

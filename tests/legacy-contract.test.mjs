@@ -40,5 +40,5 @@ test("syntax checks never promote the historical prototype into the new runtime"
   const readme = await read("README.md");
   assert.match(checker, /legacy\/prototype/);
   assert.match(readme, /not part of the new runtime/);
-  assert.match(readme, /No compatibility adapter or fallback parser/);
+  assert.match(readme, /does not provide a legacy parser or syntax adapter/);
 });

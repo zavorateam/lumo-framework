@@ -11,8 +11,8 @@
     "check:syntax": "node scripts/check-syntax.mjs",
     "test": "node --test",
     "check": "npm run check:syntax && npm test",
-    "molt:check": "node src/cli.mjs check examples/molt-pre/site.ztmf",
-    "molt:build": "node src/cli.mjs build examples/molt-pre/site.ztmf --out dist"
+    "ztmf:check": "node src/cli.mjs check examples/molt-pre/site.ztmf",
+    "ztmf:build": "node src/cli.mjs build examples/molt-pre/site.ztmf --out dist"
   },
   "type": "module",
   "bin": {
@@ -28,6 +28,6 @@
     "src",
     "README.md",
     "LICENSE",
-    "docs/spec/molt-pre-ztmf-v0.1.md"
+    "docs/spec/ztmf-1.0-molt-source.md"
   ]
 }

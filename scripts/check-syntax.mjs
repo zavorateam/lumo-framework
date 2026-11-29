@@ -8,6 +8,7 @@ const sourceFiles = [
   "src/language/codegen.mjs",
   "src/compiler/index.mjs",
   "src/runtime/browser.js",
+  "src/runtime/tasks.js",
   "src/cli.mjs",
   "legacy/prototype/lumo.js",
   "legacy/prototype/lumo-bg.js",

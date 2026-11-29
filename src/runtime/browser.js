@@ -1,3 +1,5 @@
+import { createTaskRuntime } from "./tasks.js";
+
 const COMPONENT_API_VERSION = 1;
 
 function clone(value) {
@@ -40,6 +42,22 @@ function safeValue(value, depth = 0) {
   throw new TypeError("Only JSON-compatible state values are supported");
 }
 
+function componentValue(value, depth = 0) {
+  if (depth > 32) throw new TypeError("Component props are too deeply nested");
+  if (value === null || typeof value === "string" || typeof value === "boolean" || typeof value === "function") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (Array.isArray(value)) return value.map((item) => componentValue(item, depth + 1));
+  if (isPlainObject(value)) {
+    const out = Object.create(null);
+    for (const [key, item] of Object.entries(value)) {
+      if (["__proto__", "prototype", "constructor"].includes(key)) throw new TypeError("Forbidden component prop: " + key);
+      out[key] = componentValue(item, depth + 1);
+    }
+    return out;
+  }
+  throw new TypeError("Component props must be primitives, functions, arrays or plain objects");
+}
+
 function parseProps(source) {
   const props = Object.create(null);
   if (!source) return props;
@@ -65,7 +83,7 @@ function parseProps(source) {
   return props;
 }
 
-export function createStore(initialState, actions = {}) {
+export function createStore(initialState, actions = {}, options = {}) {
   const allowedKeys = new Set(Object.keys(initialState));
   let state = deepFreeze(safeValue(initialState));
   let version = 0;
@@ -89,7 +107,8 @@ export function createStore(initialState, actions = {}) {
     if (typeof reducer !== "function") throw new Error("Unknown MOLT action: " + name);
     const snapshot = state;
     const safePayload = safeValue(payload);
-    const patch = reducer(snapshot, safePayload, { version });
+    const context = typeof options.getContext === "function" ? options.getContext(version) : { version };
+    const patch = reducer(snapshot, safePayload, { version, ...context });
     if (patch && typeof patch.then === "function") {
       throw new TypeError("MOLT action reducers must be synchronous");
     }
@@ -137,12 +156,31 @@ export async function start(options = {}) {
   const response = await fetch(manifestUrl, { credentials: "same-origin", cache: "no-cache" });
   if (!response.ok) throw new Error("Unable to load MOLT manifest: " + response.status);
   const manifest = await response.json();
-  if (manifest.format !== "molt-pre/0.1") throw new Error("Unsupported MOLT manifest format");
+  if (manifest.format !== "ztmf/1.0") throw new Error("Unsupported ZTMF manifest format");
 
   const actionsUrl = new URL(manifest.actions, manifestUrl);
   if (actionsUrl.origin !== location.origin) throw new Error("MOLT actions must be same-origin");
   const actionModule = await import(actionsUrl.href);
-  const store = createStore(manifest.state || {}, actionModule);
+  const taskRuntime = createTaskRuntime(
+    actionModule,
+    manifest.tasks || [],
+    manifest.functions || [],
+    options.tasks || {}
+  );
+  const runtimeApi = Object.freeze({
+    invoke: taskRuntime.invoke,
+    startTask: taskRuntime.startTask,
+    runTask: taskRuntime.runTask,
+    stopTask: taskRuntime.stopTask,
+    stopAll: taskRuntime.stopAll,
+    configureScheduler: taskRuntime.configureScheduler,
+    get activeTasks() { return taskRuntime.activeTasks; },
+    scheduler: taskRuntime.scheduler
+  });
+  const reducers = Object.fromEntries((manifest.functions || []).map((name) => [name, actionModule[name]]));
+  const store = createStore(manifest.state || {}, reducers, {
+    getContext: (version) => ({ runtime: runtimeApi, version })
+  });
   const abort = new AbortController();
   const componentInstances = [];
   let destroyed = false;
@@ -153,7 +191,28 @@ export async function start(options = {}) {
       if (value !== undefined) element.textContent = value === null ? "" : String(value);
     }
   };
-  const unsubscribe = store.subscribe(renderBindings);
+  let componentsReady = false;
+  const unsubscribe = store.subscribe((snapshot) => {
+    renderBindings(snapshot);
+    if (componentsReady) updateMountedComponents(snapshot);
+  });
+
+  const resolveComponentProps = (name, snapshot) => {
+    const all = typeof actionModule.__moltResolveComponentProps === "function"
+      ? actionModule.__moltResolveComponentProps(snapshot, { runtime: runtimeApi })
+      : {};
+    return componentValue(all?.[name] || {});
+  };
+
+  function updateMountedComponents(snapshot) {
+    for (const instance of componentInstances) {
+      try {
+        instance.updateProps?.(resolveComponentProps(instance.name, snapshot), snapshot);
+      } catch (error) {
+        emitDiagnostic("MOLT_COMPONENT_UPDATE", error.message, { component: instance.name });
+      }
+    }
+  }
 
   const handleAction = (event) => {
     const element = event.target instanceof Element
@@ -187,30 +246,38 @@ export async function start(options = {}) {
     }
   }, { signal: abort.signal });
 
-  const contextFor = (props, controller, instance) => ({
-    props: deepFreeze(safeValue(props)),
-    store: Object.freeze({ getSnapshot: store.getSnapshot, subscribe: store.subscribe }),
-    dispatch: store.dispatch,
-    signal: controller.signal,
-    emit(name, detail) {
-      if (!/^[A-Za-z][A-Za-z0-9:_-]*$/.test(name)) throw new TypeError("Invalid component event name");
-      instance.root.dispatchEvent(new CustomEvent("molt:" + name, { bubbles: true, detail: safeValue(detail) }));
-    },
-    onCleanup(callback) {
-      if (typeof callback !== "function") throw new TypeError("Cleanup must be a function");
-      instance.cleanups.push(callback);
-    },
-    slots: Object.freeze({
-      default: Object.freeze({
-        mount(target) {
-          if (!(target instanceof Element) || !(target === instance.root || instance.root.contains(target))) {
-            throw new TypeError("Slot target must belong to the component root");
+  const contextFor = (initialProps, controller, instance) => {
+    let currentProps = deepFreeze(componentValue(initialProps));
+    const context = {
+      get props() { return currentProps; },
+      get state() { return store.getSnapshot(); },
+      store: Object.freeze({ getSnapshot: store.getSnapshot, subscribe: store.subscribe }),
+      dispatch: store.dispatch,
+      runtime: runtimeApi,
+      signal: controller.signal,
+      emit(name, detail) {
+        if (!/^[A-Za-z][A-Za-z0-9:_-]*$/.test(name)) throw new TypeError("Invalid component event name");
+        instance.root.dispatchEvent(new CustomEvent("molt:" + name, { bubbles: true, detail: safeValue(detail) }));
+      },
+      onCleanup(callback) {
+        if (typeof callback !== "function") throw new TypeError("Cleanup must be a function");
+        instance.cleanups.push(callback);
+      },
+      slots: Object.freeze({
+        default: Object.freeze({
+          mount(target) {
+            if (!(target instanceof Element) || !(target === instance.root || instance.root.contains(target))) {
+              throw new TypeError("Slot target must belong to the component root");
+            }
           }
-        }
+        })
       })
-    })
-  });
-
+    };
+    return {
+      context,
+      setProps(nextProps) { currentProps = deepFreeze(componentValue(nextProps)); }
+    };
+  };
   async function mountComponents() {
     for (const definition of manifest.components || []) {
       if (definition.name === "bg") {
@@ -218,11 +285,13 @@ export async function start(options = {}) {
         node.dataset.moltBuiltin = "bg";
         node.setAttribute("aria-hidden", "true");
         node.style.cssText = "position:fixed;inset:0;z-index:-1;pointer-events:none;";
-        const props = parseProps(definition.propsSource);
-        if (typeof props.color === "string") node.style.background = props.color;
-        if (typeof props.background === "string") node.style.background = props.background;
+        const apply = (props) => {
+          node.style.background = typeof props.color === "string" ? props.color :
+            typeof props.background === "string" ? props.background : "";
+        };
+        apply(resolveComponentProps(definition.name, store.getSnapshot()));
         document.body.prepend(node);
-        componentInstances.push({ root: node, destroy: () => node.remove(), cleanups: [] });
+        componentInstances.push({ name: definition.name, root: node, updateProps: apply, destroy: () => node.remove(), cleanups: [] });
         continue;
       }
 
@@ -232,6 +301,15 @@ export async function start(options = {}) {
         button.className = "molt-theme-toggle";
         button.textContent = "Theme";
         button.setAttribute("aria-label", "Toggle colour theme");
+        const applyPosition = (props) => {
+          const position = typeof props.position === "string" ? props.position : "bottom-right";
+          button.style.position = "fixed";
+          button.style.top = position.includes("top") ? "1rem" : "auto";
+          button.style.bottom = position.includes("top") ? "auto" : "1rem";
+          button.style.right = position.includes("right") ? "1rem" : "auto";
+          button.style.left = position.includes("right") ? "auto" : "1rem";
+        };
+        applyPosition(resolveComponentProps(definition.name, store.getSnapshot()));
         const initialTheme = document.documentElement.dataset.theme || "light";
         document.documentElement.dataset.theme = initialTheme;
         const toggle = () => {
@@ -240,31 +318,37 @@ export async function start(options = {}) {
         };
         button.addEventListener("click", toggle, { signal: abort.signal });
         document.body.append(button);
-        componentInstances.push({ root: button, destroy: () => button.remove(), cleanups: [] });
+        componentInstances.push({ name: definition.name, root: button, updateProps: applyPosition, destroy: () => button.remove(), cleanups: [] });
         continue;
       }
 
       if (definition.name === "back") {
         const button = document.createElement("button");
-        const parts = (definition.propsSource || "").split(",").map((part) => part.trim());
-        const rawTarget = parts.at(-1) || "/";
-        const target = rawTarget.replace(/^["']|["']$/g, "");
-        const position = parts[0] || "bottom-left";
+        let target = "/";
+        const applyBackProps = (props) => {
+          target = typeof props.target === "string" ? props.target : "/";
+          const position = typeof props.position === "string" ? props.position : "bottom-left";
+          button.style.position = "fixed";
+          button.style.top = position.includes("top") ? "1rem" : "auto";
+          button.style.bottom = position.includes("top") ? "auto" : "1rem";
+          button.style.right = position.includes("right") ? "1rem" : "auto";
+          button.style.left = position.includes("right") ? "auto" : "1rem";
+        };
         button.type = "button";
         button.className = "molt-back-button";
         button.textContent = "Back";
         button.style.position = "fixed";
         button.style.zIndex = "10";
-        if (position.includes("top")) button.style.top = "1rem";
-        else button.style.bottom = "1rem";
-        if (position.includes("right")) button.style.right = "1rem";
-        else button.style.left = "1rem";
+        applyBackProps(resolveComponentProps(definition.name, store.getSnapshot()));
         button.addEventListener("click", () => {
+          let resolvedTarget;
+          try { resolvedTarget = normalizeBaseUrl(target); }
+          catch (error) { emitDiagnostic("MOLT_NAVIGATION", error.message, { target }); return; }
           if (history.length > 1) history.back();
-          else location.assign(target);
+          else location.assign(resolvedTarget.href);
         }, { signal: abort.signal });
         document.body.append(button);
-        componentInstances.push({ root: button, destroy: () => button.remove(), cleanups: [] });
+        componentInstances.push({ name: definition.name, root: button, updateProps: applyBackProps, destroy: () => button.remove(), cleanups: [] });
         continue;
       }
 
@@ -280,10 +364,15 @@ export async function start(options = {}) {
           throw new TypeError("Component descriptor must implement lumo.component/1");
         }
         const controller = new AbortController();
-        const holder = { root: null, cleanups: [], destroy: null };
-        const props = parseProps(definition.propsSource);
-        const context = contextFor(props, controller, holder);
+        const holder = { name: definition.name, root: null, cleanups: [], destroy: null };
+        const initialProps = resolveComponentProps(definition.name, store.getSnapshot());
+        const contextual = contextFor(initialProps, controller, holder);
+        const context = contextual.context;
         const instance = descriptor.create(context);
+        holder.updateProps = (nextProps) => {
+          contextual.setProps(nextProps);
+          if (typeof instance.update === "function") instance.update(context.props, context);
+        };
         if (!instance || !(instance.root instanceof Element)) throw new TypeError("Component must return an Element root");
         holder.root = instance.root;
         holder.destroy = instance.destroy;
@@ -317,22 +406,28 @@ export async function start(options = {}) {
   }
 
   await mountComponents();
-  document.dispatchEvent(new CustomEvent("molt:ready", { detail: { version: manifest.compilerVersion } }));
+  componentsReady = true;
+  updateMountedComponents(store.getSnapshot());
 
   const app = Object.freeze({
     getSnapshot: store.getSnapshot,
     subscribe: store.subscribe,
     dispatch: store.dispatch,
+    runtime: runtimeApi,
     async destroy() {
       if (destroyed) return;
       destroyed = true;
       abort.abort();
+      taskRuntime.destroy();
       unsubscribe();
       for (const instance of componentInstances.reverse()) {
         try { await instance.destroy?.(); } catch (error) { emitDiagnostic("MOLT_DESTROY", error.message); }
       }
     }
   });
+  document.dispatchEvent(new CustomEvent("molt:ready", {
+    detail: { version: manifest.compilerVersion, app, runtime: runtimeApi }
+  }));
   return app;
 }
 

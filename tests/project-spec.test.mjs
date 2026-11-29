@@ -19,19 +19,20 @@ test("package metadata declares the approved license and a private executable pa
   assert.equal(pkg.type, "module");
   assert.equal(pkg.private, true);
   assert.equal(pkg.bin.lumo, "src/cli.mjs");
-  assert.equal(pkg.scripts["molt:check"], "node src/cli.mjs check examples/molt-pre/site.ztmf");
+  assert.equal(pkg.scripts["ztmf:check"], "node src/cli.mjs check examples/molt-pre/site.ztmf");
   assert.match(await read("package-lock.json"), /"license": "Apache-2.0"/);
 });
 
-test("MOLT pre 0.1 specification describes MOLT declarations and ZTMF components", async () => {
-  const spec = await read("docs/spec/molt-pre-ztmf-v0.1.md");
-  assert.match(spec, /molt 0\.1/);
-  assert.match(spec, /pre-form of the user's MOLT programming language/);
-  assert.match(spec, /components = name/);
+test("ZTMF 1.0 specification describes the MOLT layer and ZTMF components", async () => {
+  const spec = await read("docs/spec/ztmf-1.0-molt-source.md");
+  assert.ok(spec.includes("<!DOCTYPE ztmf 1.0>"));
+  assert.match(spec, /pre-form of the owner's MOLT programming language/);
+  assert.match(spec, /components = bg/);
   assert.match(spec, /cont/);
-  assert.match(spec, /not the complete or canonical MOLT language specification/);
+  assert.match(spec, /canonical MOLT specification and semantics remain authoritative/);
+  assert.match(spec, /cooperative coroutines/);
+  assert.ok(spec.includes("update(props, context)"));
 });
-
 test("new CLI, compiler and browser runtime are real source modules", async () => {
   for (const path of [
     "src/language/lexer.mjs",
@@ -39,7 +40,8 @@ test("new CLI, compiler and browser runtime are real source modules", async () =
     "src/language/codegen.mjs",
     "src/compiler/index.mjs",
     "src/cli.mjs",
-    "src/runtime/browser.js"
+    "src/runtime/browser.js",
+    "src/runtime/tasks.js"
   ]) {
     assert.equal(await exists(path), true, path);
   }
@@ -57,7 +59,7 @@ test("historical prototype remains isolated from the new runtime", async () => {
   }
 });
 
-test("MOLT pre example is complete", async () => {
+test("ZTMF 1.0 example is complete", async () => {
   for (const path of [
     "examples/molt-pre/site.ztmf",
     "examples/molt-pre/styles.css",

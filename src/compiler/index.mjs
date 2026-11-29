@@ -2,10 +2,11 @@ import { createHash } from "node:crypto";
 import { copyFile, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseMolt } from "../language/parser.mjs";
+import { parseZtmf } from "../language/parser.mjs";
 import { emitFunctions, emitInitialState } from "../language/codegen.mjs";
 
 const RUNTIME_SOURCE = fileURLToPath(new URL("../runtime/browser.js", import.meta.url));
+const TASK_RUNTIME_SOURCE = fileURLToPath(new URL("../runtime/tasks.js", import.meta.url));
 
 function escapeHtml(value) {
   return String(value)
@@ -43,7 +44,7 @@ function isInside(root, target) {
 async function resolveLocalFile(root, relativePath) {
   if (typeof relativePath !== "string" || !relativePath.trim()) throw new Error("Empty local asset path");
   if (/^(?:https?:|data:|blob:|javascript:)/i.test(relativePath)) {
-    throw new Error("Remote or executable resource URL is not accepted in MOLT pre 0.1: " + relativePath);
+    throw new Error("Remote or executable resource URL is not accepted in ZTMF 1.0: " + relativePath);
   }
   const candidate = path.resolve(root, relativePath);
   const realRoot = await import("node:fs/promises").then((m) => m.realpath(root));
@@ -73,7 +74,7 @@ function renderDocument(ast, manifest) {
     "<head>",
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    '<meta name="generator" content="Lumo MOLT pre 0.1">',
+    '<meta name="generator" content="Lumo ZTMF 1.0">',
     description,
     "<title>" + escapeHtml(title) + "</title>",
     icon,
@@ -91,14 +92,16 @@ function renderDocument(ast, manifest) {
 }
 
 export function compileSource(source, options = {}) {
-  const ast = parseMolt(source);
+  const ast = parseZtmf(source);
   const state = emitInitialState(ast);
   const actions = emitFunctions(ast);
   const manifest = {
-    format: "molt-pre/0.1",
+    format: "ztmf/1.0",
     compilerVersion: "0.1.0-pre",
     meta: ast.meta,
     state,
+    functions: ast.functions.map((fn) => fn.name),
+    tasks: ast.tasks.map((task) => task.name),
     actions: "./actions.mjs",
     components: ast.body.components.map((component) => ({
       name: component.name,
@@ -146,7 +149,7 @@ async function buildIntoStage(ast, root, stage, compileResult) {
   for (const imported of ast.imports) {
     if (imported.kind !== "component" || !imported.from) continue;
     if (path.extname(imported.from).toLowerCase() !== ".js" && path.extname(imported.from).toLowerCase() !== ".mjs") {
-      throw new Error("MOLT pre 0.1 JavaScript components must use .js or .mjs modules: " + imported.from);
+      throw new Error("ZTMF 1.0 JavaScript components must use .js or .mjs modules: " + imported.from);
     }
     const file = await resolveLocalFile(root, imported.from);
     const content = await readFile(file);
@@ -159,6 +162,7 @@ async function buildIntoStage(ast, root, stage, compileResult) {
   await writeFile(path.join(stage, "_lumo", "actions.mjs"), compileResult.actions, "utf8");
   await writeFile(path.join(stage, "_lumo", "manifest.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
   await copyFile(RUNTIME_SOURCE, path.join(stage, "_lumo", "runtime.js"));
+  await copyFile(TASK_RUNTIME_SOURCE, path.join(stage, "_lumo", "tasks.js"));
   await writeFile(path.join(stage, "index.html"), renderDocument(ast, manifest), "utf8");
   return manifest;
 }
@@ -190,7 +194,7 @@ export async function buildProject(options = {}) {
       entry,
       outDir,
       manifest: compiled.manifest,
-      files: ["index.html", "_lumo/manifest.json", "_lumo/actions.mjs", "_lumo/runtime.js"]
+      files: ["index.html", "_lumo/manifest.json", "_lumo/actions.mjs", "_lumo/runtime.js", "_lumo/tasks.js"]
     };
   } catch (error) {
     if (movedOld) {
