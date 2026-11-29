@@ -42,6 +42,10 @@ function findBodyClose(source, openIndex) {
     }
     if (ch === "/" && next === "/") { lineComment = true; i++; continue; }
     if (ch === "/" && next === "*") { blockComment = true; i++; continue; }
+    if (ch === "'" && /[A-Za-z0-9]/.test(source[i - 1] ?? "") && /[A-Za-z0-9]/.test(next ?? "")) {
+      // Apostrophes inside raw HTML text are not MOLT string delimiters.
+      continue;
+    }
     if (ch === "'" || ch === '"' || ch === "\`") { quote = ch; continue; }
 
     if (ch === "{") depth++;

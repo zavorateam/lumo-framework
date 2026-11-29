@@ -88,7 +88,7 @@ test("body content is a raw HTML boundary and may contain CSS, selectors and tem
     "    <script>",
     "      const template = `literal { braces }`;",
     "    </script>",
-    "    <main>hello</main>",
+    "    <main>Paranoid's Bible RUS</main>",
     "  }",
     "  components = theme {bottom-right}",
     "}"
@@ -97,6 +97,7 @@ test("body content is a raw HTML boundary and may contain CSS, selectors and tem
   assert.match(ast.body.html, /@media/);
   assert.match(ast.body.html, /#app/);
   assert.ok(ast.body.html.includes("literal { braces }"));
+  assert.ok(ast.body.html.includes("Paranoid's Bible RUS"));
   assert.deepEqual(ast.body.components.map((item) => item.name), ["theme"]);
 });
 
