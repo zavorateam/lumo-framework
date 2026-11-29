@@ -1,0 +1,28 @@
+ztmf 1
+
+page {
+  meta {
+    title: "Lumo — Counter"
+    description: "A small ZTMF v1 example"
+    language: "en"
+  }
+
+  view {
+    main(class: ["page", "page-home"]) {
+      h1 { "ZTMF v1 example" }
+      p {
+        "The global count is "
+        { state.count }
+        "."
+      }
+      Counter(value: state.count, label: "Clicks")
+      StatusBadge(value: state.count, label: "Current", on.activate: actions.increment)
+      button(
+        type: "button",
+        on.click: actions.increment
+      ) {
+        "Increment"
+      }
+    }
+  }
+}

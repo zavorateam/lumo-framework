@@ -1,0 +1,33 @@
+{
+  "name": "lumo-framework",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Browser-first JavaScript framework for static websites and interactive applications.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check:syntax": "node scripts/check-syntax.mjs",
+    "test": "node --test",
+    "check": "npm run check:syntax && npm test",
+    "ztmf:check": "node src/cli.mjs check examples/molt-pre/site.ztmf",
+    "ztmf:build": "node src/cli.mjs build examples/molt-pre/site.ztmf --out dist"
+  },
+  "type": "module",
+  "bin": {
+    "lumo": "src/cli.mjs"
+  },
+  "exports": {
+    ".": "./src/compiler/index.mjs",
+    "./compiler": "./src/compiler/index.mjs",
+    "./browser": "./src/runtime/browser.js",
+    "./language": "./src/language/parser.mjs"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    "docs/spec/ztmf-1.0-molt-source.md"
+  ]
+}

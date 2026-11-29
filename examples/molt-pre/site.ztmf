@@ -1,0 +1,48 @@
+<!DOCTYPE ztmf 1.0>
+
+use component bg, theme, back
+use component Badge from "./components/badge.js"
+
+meta {
+  title = "ZTMF 1.0 — MOLT"
+  lang = "ru"
+  description = "Исполняемый пример предварительного MOLT-слоя ZTMF 1.0."
+  style = "./styles.css"
+}
+
+let count: u32 = 0
+
+fn increment(state: State, payload: any) -> Patch {
+  return { count: state.count + 1 }
+}
+
+task heartbeat(pin: Pin) {
+  loop {
+    pin.toggle()
+    await task.sleep(500.ms)
+  }
+}
+
+struct Point {
+  x: f32,
+  y: f32
+}
+
+enum Theme {
+  light,
+  dark
+}
+
+body {
+  cont {
+    <main class="page">
+      <h1>MOLT programming layer + ZTMF components</h1>
+      <p>Счётчик: <output data-molt-state="count">0</output></p>
+      <button type="button" data-molt-action="increment" data-molt-payload="{}">
+        Увеличить
+      </button>
+      <div data-molt-component="Badge"></div>
+    </main>
+  }
+  components = bg {color: "var(--page-bg)"}, theme {position: "bottom-right"}, back {position: "bottom-left", target: "/"}, Badge {label: "Lumo component", value: state.count, mode: state.count > 0 ? "active" : "idle"}
+}

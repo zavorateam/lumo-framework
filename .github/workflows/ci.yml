@@ -1,0 +1,78 @@
+name: Lumo CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+      - "work/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+
+      - name: Run syntax and source-contract checks
+        run: npm run check
+
+      - name: Audit production dependency tree
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Smoke-test ZTMF CLI and static browser build
+        shell: bash
+        run: |
+          node src/cli.mjs check examples/molt-pre/site.ztmf
+          OUT_DIR="$RUNNER_TEMP/lumo-preview"
+          node src/cli.mjs build examples/molt-pre/site.ztmf --out "$OUT_DIR"
+          test -s "$OUT_DIR/index.html"
+          test -s "$OUT_DIR/_lumo/manifest.json"
+          test -s "$OUT_DIR/_lumo/actions.mjs"
+          test -s "$OUT_DIR/_lumo/runtime.js"
+          test -s "$OUT_DIR/_lumo/tasks.js"
+          node --input-type=module - "$OUT_DIR/_lumo/manifest.json" <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const file = process.argv[2];
+          const manifest = JSON.parse(await readFile(file, "utf8"));
+          if (manifest.format !== "ztmf/1.0") throw new Error("Unexpected MOLT manifest format");
+          if (!manifest.componentModules?.Badge) throw new Error("Missing compiled Badge component");
+          NODE
+
+      - name: Generate SPDX software bill of materials
+        run: npm sbom --sbom-format=spdx > sbom.spdx.json
+
+      - name: Upload SBOM evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lumo-sbom-node-${{ matrix.node-version }}
+          path: sbom.spdx.json
+          if-no-files-found: error
+          retention-days: 14
