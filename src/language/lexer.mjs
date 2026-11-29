@@ -51,6 +51,21 @@ export function tokenize(source) {
       continue;
     }
 
+    if (ch === "`") {
+      i++;
+      let escaped = false;
+      let closed = false;
+      while (i < source.length) {
+        const c = source[i++];
+        if (escaped) { escaped = false; continue; }
+        if (c === "\\") { escaped = true; continue; }
+        if (c === "`") { closed = true; break; }
+      }
+      if (!closed) throw new MoltSyntaxError("Unterminated template literal", source, start);
+      push("template", source.slice(start + 1, i - 1), start, i);
+      continue;
+    }
+
     if (ch === '"' || ch === "'") {
       const quote = ch;
       i++;
