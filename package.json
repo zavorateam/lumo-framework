@@ -1,0 +1,15 @@
+{
+  "name": "lumo-framework",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Browser-first JavaScript framework for static content, navigation and interactive components.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check:syntax": "node scripts/check-syntax.mjs",
+    "test": "node --test",
+    "check": "npm run check:syntax && npm test"
+  }
+}
