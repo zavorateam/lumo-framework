@@ -50,6 +50,7 @@ class Parser {
     const major = this.expectType("number").value;
     this.expect(".");
     const minor = this.expectType("number").value;
+    if (major !== 0 || minor !== 1) this.error("Unsupported MOLT pre version " + major + "." + minor);
     const ast = {
       type: "MoltProgram",
       version: String(major) + "." + String(minor),
