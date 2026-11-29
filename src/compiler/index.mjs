@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseZtmf } from "../language/parser.mjs";
@@ -41,14 +41,14 @@ function isInside(root, target) {
   return relative !== "" && !relative.startsWith(".." + path.sep) && relative !== ".." && !path.isAbsolute(relative);
 }
 
-async function resolveLocalFile(root, relativePath) {
+async function resolveLocalFile(projectRoot, sourceDir, relativePath) {
   if (typeof relativePath !== "string" || !relativePath.trim()) throw new Error("Empty local asset path");
-  if (/^(?:https?:|data:|blob:|javascript:)/i.test(relativePath)) {
-    throw new Error("Remote or executable resource URL is not accepted in ZTMF 1.0: " + relativePath);
+  if (path.isAbsolute(relativePath) || /^(?:https?:|data:|blob:|javascript:|\/\/)/i.test(relativePath)) {
+    throw new Error("Remote, absolute or executable resource URL is not accepted in ZTMF 1.0: " + relativePath);
   }
-  const candidate = path.resolve(root, relativePath);
-  const realRoot = await import("node:fs/promises").then((m) => m.realpath(root));
-  const realTarget = await import("node:fs/promises").then((m) => m.realpath(candidate));
+  const candidate = path.resolve(sourceDir, relativePath);
+  const realRoot = await realpath(projectRoot);
+  const realTarget = await realpath(candidate);
   if (!isInside(realRoot, realTarget)) throw new Error("Resource path escapes the project root: " + relativePath);
   const info = await stat(realTarget);
   if (!info.isFile()) throw new Error("Resource is not a file: " + relativePath);
@@ -119,31 +119,31 @@ export function compileSource(source, options = {}) {
   };
 }
 
-async function copyResource(root, sourcePath, outputRoot, outputName) {
-  const input = await resolveLocalFile(root, sourcePath);
+async function copyResource(projectRoot, sourceDir, sourcePath, outputRoot, outputName) {
+  const input = await resolveLocalFile(projectRoot, sourceDir, sourcePath);
   const destination = path.join(outputRoot, outputName);
   await mkdir(path.dirname(destination), { recursive: true });
   await copyFile(input, destination);
   return "./" + outputName.split(path.sep).join("/");
 }
 
-async function buildIntoStage(ast, root, stage, compileResult) {
+async function buildIntoStage(ast, projectRoot, sourceDir, stage, compileResult) {
   const manifest = compileResult.manifest;
   const assets = [];
   if (typeof ast.meta.style === "string") {
     for (const raw of ast.meta.style.split(",").map((s) => s.trim()).filter(Boolean)) {
-      const file = await resolveLocalFile(root, raw);
+      const file = await resolveLocalFile(projectRoot, sourceDir, raw);
       const content = await readFile(file);
       const name = "assets/" + safeAssetName(file, content);
-      const href = await copyResource(root, raw, stage, name);
+      const href = await copyResource(projectRoot, sourceDir, raw, stage, name);
       assets.push(href);
     }
   }
   manifest.styles = assets;
   if (typeof ast.meta.icon === "string" && ast.meta.icon.trim()) {
-    const file = await resolveLocalFile(root, ast.meta.icon);
+    const file = await resolveLocalFile(projectRoot, sourceDir, ast.meta.icon);
     const content = await readFile(file);
-    manifest.icon = await copyResource(root, ast.meta.icon, stage, "assets/" + safeAssetName(file, content));
+    manifest.icon = await copyResource(projectRoot, sourceDir, ast.meta.icon, stage, "assets/" + safeAssetName(file, content));
   }
 
   for (const imported of ast.imports) {
@@ -151,10 +151,10 @@ async function buildIntoStage(ast, root, stage, compileResult) {
     if (path.extname(imported.from).toLowerCase() !== ".js" && path.extname(imported.from).toLowerCase() !== ".mjs") {
       throw new Error("ZTMF 1.0 JavaScript components must use .js or .mjs modules: " + imported.from);
     }
-    const file = await resolveLocalFile(root, imported.from);
+    const file = await resolveLocalFile(projectRoot, sourceDir, imported.from);
     const content = await readFile(file);
     const name = "components/" + imported.name + "-" + hash(content) + path.extname(file);
-    await copyResource(root, imported.from, stage, "_lumo/" + name);
+    await copyResource(projectRoot, sourceDir, imported.from, stage, "_lumo/" + name);
     manifest.componentModules[imported.name] = "./" + name;
   }
 
@@ -170,7 +170,8 @@ async function buildIntoStage(ast, root, stage, compileResult) {
 export async function buildProject(options = {}) {
   const entry = path.resolve(options.entry || "site.ztmf");
   const outDir = path.resolve(options.outDir || "dist");
-  const root = path.dirname(entry);
+  const sourceDir = path.dirname(entry);
+  const projectRoot = path.resolve(options.projectRoot || sourceDir);
   const source = await readFile(entry, "utf8");
   const compiled = compileSource(source);
   const parent = path.dirname(outDir);
@@ -180,7 +181,7 @@ export async function buildProject(options = {}) {
   let movedOld = false;
 
   try {
-    await buildIntoStage(compiled.ast, root, stage, compiled);
+    await buildIntoStage(compiled.ast, projectRoot, sourceDir, stage, compiled);
     await rm(backup, { recursive: true, force: true });
     try {
       await rename(outDir, backup);

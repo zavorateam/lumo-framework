@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildProject, compileSource } from "./compiler/index.mjs";
+import { buildSiteProject, parseSiteManifest } from "./compiler/site.mjs";
 
 function usage() {
   process.stdout.write(
@@ -34,6 +35,30 @@ async function main() {
     usage();
     return;
   }
+  if (command === "site") {
+    const [siteCommand, ...siteArgs] = args;
+    const parsedSite = parseArgs(siteArgs);
+    const siteEntry = parsedSite.positional[0];
+    if (!siteEntry) throw new Error("Missing site manifest .ztmf file");
+    if (siteCommand === "check") {
+      const site = parseSiteManifest(await readFile(path.resolve(siteEntry), "utf8"));
+      process.stdout.write("OK: " + path.resolve(siteEntry) +
+        "\\nFormat: " + site.format +
+        "\\nRoutes: " + site.routes.length +
+        "\\nNavigation items: " + site.navigation.length + "\\n");
+      return;
+    }
+    if (siteCommand === "build") {
+      const result = await buildSiteProject({ entry: siteEntry, outDir: parsedSite.outDir });
+      process.stdout.write("Built multi-route static site\\n");
+      process.stdout.write("Entry: " + result.entry + "\\n");
+      process.stdout.write("Output: " + result.outDir + "\\n");
+      process.stdout.write("Routes: " + result.site.routes.map((route) => route.path).join(", ") + "\\n");
+      return;
+    }
+    throw new Error("Unknown site command: " + siteCommand);
+  }
+
   const parsed = parseArgs(args);
   const entry = parsed.positional[0];
   if (!entry) throw new Error("Missing .ztmf source file");

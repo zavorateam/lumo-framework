@@ -292,7 +292,15 @@ The current compiler builds one static page and emits:
 
 The browser runtime hydrates global state bindings, delegates action events, manages cooperative tasks and mounts components. No server, SSR engine or telemetry endpoint is required.
 
-## 9. Current implementation boundary
+## 9. Multi-route site manifests
+
+See [site-manifest-v1.md](./site-manifest-v1.md). A site manifest uses the separate
+`<!DOCTYPE ztmf-site 1.0>` declaration, while each route remains a complete page-level
+`<!DOCTYPE ztmf 1.0>` source. Use `lumo site check` and `lumo site build` for site manifests.
+The current implementation generates independent static route directories and ordinary
+navigation links; it does not claim SPA route replacement or cross-route state persistence.
+
+## 10. Current implementation boundary
 
 Implemented in this branch:
 - exact ZTMF 1.0 source header and preliminary MOLT declaration subset;
