@@ -1,0 +1,16 @@
+ztmf 1
+
+component Counter {
+  props {
+    value: number required
+    label: string = "Count"
+  }
+
+  view {
+    output(class: "counter") {
+      { props.label }
+      ": "
+      { props.value }
+    }
+  }
+}
