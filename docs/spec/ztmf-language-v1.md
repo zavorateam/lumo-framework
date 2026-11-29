@@ -227,7 +227,7 @@ Object          = "{" , [ ObjectEntry , { "," , ObjectEntry } , [ "," ] ] , "}" 
 ObjectEntry     = ( Identifier | String ) , ":" , Expression ;
 
 Literal         = String | Number | Boolean | "null" ;
-Type            = "string" | "number" | "boolean" | "object" | "array" ;
+Type            = "string" | "number" | "boolean" | "object" | "array" | "null" ;
 
 Identifier      = Letter , { Letter | Digit | "_" } ;
 ComponentName   = UppercaseLetter , { Letter | Digit | "_" } ;
@@ -247,6 +247,7 @@ The grammar is followed by semantic constraints below. The parser MUST reject am
 - `component Name` MUST contain exactly one `view` section and MAY contain one `props` section. The `view` MUST contain exactly one non-void HTML root element; nested children may contain multiple nodes.
 - Duplicate sections, duplicate identifiers, duplicate routes and unknown section names are errors.
 - Declarations are allowed only in their corresponding sections. For example, a `route` declaration outside `routes` is an error.
+- A `component` import may reference either a `.ztmf` declarative component source or a JavaScript ES module implementing the Component Contract v1 descriptor. A `module` import references a JavaScript ES module that exports application actions or other statically declared module functions. JavaScript imports are trusted project code and are not sandboxed.
 - The site manifest defines the only application-wide reactive state. Pages and components MUST NOT declare independent reactive stores.
 
 ### 4.2 Expression scope and evaluation
@@ -263,7 +264,7 @@ Expressions MAY use literals, arrays, objects, static property access, parenthes
 
 The property names `__proto__`, `prototype` and `constructor` are forbidden in source objects and property paths. Evaluation MUST use own data properties only; getters and prototype traversal are not allowed.
 
-A property path resolving to an exported function is valid only as the value of an `on.<event>` attribute. Such a reference is an action handler, not a callable expression.
+A property path resolving to an exported function is valid only as the value of an `on.<event>` attribute. Such a reference is an action handler, not a callable expression. The event name and optional modifiers are validated against either the native DOM event registry or the imported component's declared event schema.
 
 ### 4.3 Attributes and nodes
 
