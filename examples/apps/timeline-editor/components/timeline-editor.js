@@ -17,6 +17,7 @@ export default Object.freeze({
     template.innerHTML = EDITOR_MARKUP;
     shadow.append(style, template.content.cloneNode(true));
     const scope = shadow;
+    localStorage.removeItem("tl_gist_token");
 
     let destroyed = false;
     let gistToken = null;
@@ -239,6 +240,7 @@ function setLang(l) {
 }
 
 function showStatus(text, type='neutral') {
+  if (destroyed) return;
   const el = scope.getElementById('status-toast');
   const txt = scope.getElementById('status-text');
   txt.innerText = text;
