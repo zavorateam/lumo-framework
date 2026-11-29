@@ -43,8 +43,10 @@ function isInside(root, target) {
 
 async function resolveLocalFile(projectRoot, sourceDir, relativePath) {
   if (typeof relativePath !== "string" || !relativePath.trim()) throw new Error("Empty local asset path");
-  if (path.isAbsolute(relativePath) || /^(?:https?:|data:|blob:|javascript:|\/\/)/i.test(relativePath)) {
-    throw new Error("Remote, absolute or executable resource URL is not accepted in ZTMF 1.0: " + relativePath);
+  if (relativePath.includes("\0") || relativePath.includes("\\") ||
+      path.isAbsolute(relativePath) || /^[A-Za-z][A-Za-z0-9+.-]*:/i.test(relativePath) ||
+      relativePath.startsWith("//")) {
+    throw new Error("Only project-relative local resource paths are accepted in ZTMF 1.0: " + relativePath);
   }
   const candidate = path.resolve(sourceDir, relativePath);
   const realRoot = await realpath(projectRoot);
@@ -120,6 +122,20 @@ export function compileSource(source, options = {}) {
   };
 }
 
+export function validateStylesheet(css, sourcePath = "<stylesheet>") {
+  if (typeof css !== "string") throw new TypeError("Stylesheet contents must be text");
+  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const decoded = withoutComments
+    .replace(/\\([0-9a-f]{1,6})\s?/gi, (_, value) => String.fromCodePoint(parseInt(value, 16)))
+    .replace(/\\(.)/g, "$1");
+  if (/@import\b/i.test(decoded) || /\burl\s*\(/i.test(decoded) ||
+      /\bexpression\s*\(/i.test(decoded) || /\bbehavior\s*:/i.test(decoded) ||
+      /-moz-binding\s*:/i.test(decoded)) {
+    throw new Error("External or indirect CSS resources are not supported; remove @import, url(), expression(), behavior and -moz-binding from " + sourcePath);
+  }
+  return true;
+}
+
 async function copyResource(projectRoot, sourceDir, sourcePath, outputRoot, outputName) {
   const input = await resolveLocalFile(projectRoot, sourceDir, sourcePath);
   const destination = path.join(outputRoot, outputName);
@@ -134,7 +150,8 @@ async function buildIntoStage(ast, projectRoot, sourceDir, stage, compileResult)
   if (typeof ast.meta.style === "string") {
     for (const raw of ast.meta.style.split(",").map((s) => s.trim()).filter(Boolean)) {
       const file = await resolveLocalFile(projectRoot, sourceDir, raw);
-      const content = await readFile(file);
+      const content = await readFile(file, "utf8");
+      validateStylesheet(content, raw);
       const name = "assets/" + safeAssetName(file, content);
       const href = await copyResource(projectRoot, sourceDir, raw, stage, name);
       assets.push(href);

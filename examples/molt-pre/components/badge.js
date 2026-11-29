@@ -25,7 +25,7 @@ export default {
           { signal: context.signal }
         );
       },
-      update(props) {
+      update({ props }) {
         render(props);
       },
       destroy() {}

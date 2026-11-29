@@ -150,11 +150,11 @@ function normalizeBaseUrl(path) {
 
 export function resolveManifestAsset(reference, manifestUrl, expectedOrigin, allowedPrefix) {
   if (typeof reference !== "string" || typeof allowedPrefix !== "string" ||
-      !reference.startsWith(allowedPrefix) || reference.includes("\\") ||
+      !(allowedPrefix.endsWith("/") ? reference.startsWith(allowedPrefix) : reference === allowedPrefix) || reference.includes("\\") ||
       /[\u0000-\u001f\u007f]/.test(reference)) {
     throw new TypeError("Manifest resource does not match its allowed relative path");
   }
-  const segments = reference.split("/");
+  const segments = reference.slice(2).split("/");
   for (const segment of segments) {
     let decoded;
     try { decoded = decodeURIComponent(segment); }

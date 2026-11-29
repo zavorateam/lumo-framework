@@ -6,11 +6,41 @@ import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { parseZtmf } from "../src/language/parser.mjs";
 import { compileSource, buildProject } from "../src/compiler/index.mjs";
-import { createStore } from "../src/runtime/browser.js";
+import { createStore, resolveManifestAsset } from "../src/runtime/browser.js";
+import { validateStylesheet } from "../src/compiler/index.mjs";
 import { createTaskRuntime } from "../src/runtime/tasks.js";
 
 const examplePath = new URL("../examples/molt-pre/site.ztmf", import.meta.url);
 const exampleSource = await readFile(examplePath, "utf8");
+
+test("manifest resources are restricted to explicit same-origin build paths", () => {
+  const manifest = new URL("https://example.test/app/_lumo/manifest.json");
+  assert.equal(
+    resolveManifestAsset("./actions.mjs", manifest, "https://example.test", "./actions.mjs").href,
+    "https://example.test/app/_lumo/actions.mjs"
+  );
+  for (const reference of [
+    "../admin.mjs",
+    "./actions.mjs?cache=1",
+    "./actions.mjs#fragment",
+    "https://evil.example/module.mjs",
+    "/app/_lumo/actions.mjs",
+    "./components/%2e%2e/admin.mjs",
+    "./components%2f..%2fadmin.mjs",
+    "./components/../admin.mjs",
+    "./components\\admin.mjs"
+  ]) {
+    assert.throws(() => resolveManifestAsset(reference, manifest, "https://example.test", "./components/"));
+  }
+});
+
+test("CSS resource scanner rejects remote, indirect and escaped resource references", () => {
+  assert.equal(validateStylesheet("body { color: red; }"), true);
+  assert.throws(() => validateStylesheet('@import url("https://evil.test/a.css");'), /External or indirect CSS resources/);
+  assert.throws(() => validateStylesheet("a { background: url(https://evil.test/p.png); }"), /External or indirect CSS resources/);
+  assert.throws(() => validateStylesheet("a { width: \\65xpression(alert(1)); }"), /External or indirect CSS resources/);
+  assert.throws(() => validateStylesheet("a { behavior: url(x); }"), /External or indirect CSS resources/);
+});
 
 test("ZTMF 1.0 header parses MOLT declarations", () => {
   const ast = parseZtmf(exampleSource);
@@ -126,6 +156,14 @@ test("static build creates a browser-ready output tree and copies local resource
     assert.match(actions, /export function increment/);
     assert.match(runtime, /createStore/);
     assert.match(runtime, /createTaskRuntime/);
+    assert.deepEqual(Object.keys(manifest.backgroundModules).sort(), ["blob", "cnprtcl", "cubic"]);
+    for (const name of ["blob", "cnprtcl", "cubic"]) {
+      const background = await readFile(path.join(outDir, "_lumo", "backgrounds", name + ".js"), "utf8");
+      assert.match(background, /export default Object\\.freeze/);
+      assert.doesNotMatch(background, /window\\.LumoBackgrounds/);
+      assert.match(background, /prefers-reduced-motion/);
+      assert.match(background, /visibilitychange/);
+    }
     assert.match(await readFile(path.join(outDir, "_lumo", "tasks.js"), "utf8"), /createTaskRuntime/);
   } finally {
     await rm(temp, { recursive: true, force: true });
