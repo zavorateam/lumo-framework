@@ -1,227 +1,99 @@
-(function () {
-  window.LumoBackgrounds = window.LumoBackgrounds || {};
+export default Object.freeze({
+  apiVersion: 1,
+  create({ root, props = {}, signal } = {}) {
+    if (!(root instanceof HTMLCanvasElement)) throw new TypeError("Blob background requires a canvas");
+    if (signal && signal.aborted) throw new Error("Background mount aborted");
+    const canvas = root;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) throw new Error("Canvas 2D context unavailable");
+    const listeners = new AbortController();
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const blobs = Array.from({ length: 6 }, () => ({
+      x: Math.random(), y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.0016,
+      vy: (Math.random() - 0.5) * 0.0016,
+      radius: 40 + Math.random() * 70,
+      hue: Math.floor(Math.random() * 360)
+    }));
+    let width = 1, height = 1, frame = null, lastFrame = 0, destroyed = false;
+    let pointer = { x: 0, y: 0, active: false };
 
-  function rand(min, max) { return Math.random() * (max - min) + min; }
-  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-
-  class BlobEntity {
-    constructor(x, y, vx, vy, hue, ctx, w, h) {
-      this.ctx = ctx;
-      this.x = x; this.y = y;
-      this.vx = vx; this.vy = vy;
-      this.hue = hue;
-      this.size = rand(40, 120);
-      this.targetSize = this.size;
-      this.rotation = 0;
-      this.wobble = 0;
-      this.life = rand(0, Math.PI * 2);
-      this.width = w; this.height = h;
+    function resize() {
+      width = Math.max(1, window.innerWidth);
+      height = Math.max(1, window.innerHeight);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2400000 / (width * height)));
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw(false);
     }
-
-    update(width, height) {
-      this.width = width; this.height = height;
-      this.x += this.vx;
-      this.y += this.vy;
-
-      // bounce
-      if (this.x - this.size < 0 || this.x + this.size > width) {
-        this.vx *= -1; this.x = clamp(this.x, this.size, width - this.size);
-      }
-      if (this.y - this.size < 0 || this.y + this.size > height) {
-        this.vy *= -1; this.y = clamp(this.y, this.size, height - this.size);
-      }
-
-      this.targetSize = 40 + 40 * Math.sin(this.life);
-      this.size += (this.targetSize - this.size) * 0.1;
-      this.wobble = Math.sin(this.life * 0.5) * 0.3;
-      this.rotation += 0.02;
-      this.life += 0.03;
-    }
-
-    draw() {
-      const ctx = this.ctx;
-      ctx.save();
-      ctx.translate(this.x, this.y);
-      ctx.rotate(this.rotation);
-
-      const sides = 6;
-      const points = [];
-      for (let i = 0; i < sides; i++) {
-        const angle = (Math.PI * 2 / sides) * i;
-        const rad = this.size * (1 + this.wobble * Math.sin(this.life + i));
-        points.push({ x: Math.cos(angle) * rad, y: Math.sin(angle) * rad });
-      }
-
-      // center gradient
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, this.size * 1.1);
-      g.addColorStop(0, `hsla(${this.hue},70%,85%,0.95)`);
-      g.addColorStop(1, `hsla(${this.hue},60%,40%,0.25)`);
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(points[0].x, points[0].y);
-      for (let p of points) ctx.lineTo(p.x, p.y);
-      ctx.closePath();
-      ctx.fill();
-
-      // edge glow
-      ctx.strokeStyle = `hsla(${this.hue},100%,60%,0.45)`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(points[0].x, points[0].y);
-      for (let p of points) ctx.lineTo(p.x, p.y);
-      ctx.closePath();
-      ctx.stroke();
-
-      ctx.restore();
-    }
-
-    interact(mx, my) {
-      if (mx == null || my == null) return;
-      const dx = this.x - mx, dy = this.y - my;
-      const d = Math.sqrt(dx * dx + dy * dy);
-      if (d < 150) {
-        const angle = Math.atan2(this.y - my, this.x - mx);
-        const strength = (1 - (d / 150)) * 5;
-        this.vx += Math.cos(angle) * strength * 0.3;
-        this.vy += Math.sin(angle) * strength * 0.3;
-        this.targetSize += strength;
-      }
-    }
-  }
-
-  class BlobBG {
-    constructor(canvas, opts = {}) {
-      this.canvas = canvas;
-      this.ctx = canvas.getContext('2d', { alpha: true });
-      this.opts = opts || {};
-      this.raf = null;
-      this.blobs = [];
-      this.MAX_BLOBS = 22;
-      this.MIN_BLOBS = 2;
-      this.isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-      this._onResize = this._onResize.bind(this);
-      this._onPointer = this._onPointer.bind(this);
-      this._onDown = this._onDown.bind(this);
-      this._onUp = () => { this.mouse.down = false; };
-      this.width = window.innerWidth;
-      this.height = window.innerHeight;
-      this.canvas.width = this.width;
-      this.canvas.height = this.height;
-      this.mouse = { x: null, y: null, down: false };
-
-      // initial count
-      const num = this.isTouch ? 3 : 6;
-      for (let i = 0; i < num; i++) this._addBlob(rand(0, this.width), rand(0, this.height));
-
-      window.addEventListener('resize', this._onResize);
-      this.canvas.addEventListener('pointermove', this._onPointer);
-      this.canvas.addEventListener('pointerdown', this._onDown);
-      this.canvas.addEventListener('pointerup', this._onUp);
-      this.canvas.addEventListener('pointercancel', this._onUp);
-      // context menu disable is handled globally by framework if requested
-
-      this._loop();
-    }
-
-    _onResize() {
-      this.width = window.innerWidth; this.height = window.innerHeight;
-      this.canvas.width = this.width; this.canvas.height = this.height;
-    }
-
-    _onPointer(e) {
-      const rect = this.canvas.getBoundingClientRect();
-      this.mouse.x = e.clientX - rect.left;
-      this.mouse.y = e.clientY - rect.top;
-    }
-
-    _onDown(e) {
-      this.mouse.down = true;
-      // left click add blob, right click remove (if pointerType supports)
-      if (e.button === 0) {
-        this._addBlob(this.mouse.x || this.width / 2, this.mouse.y || this.height / 2);
-      } else if (e.button === 2) {
-        this._removeRandomBlob();
-      }
-    }
-
-    _addBlob(x, y) {
-      if (this.blobs.length >= this.MAX_BLOBS) return;
-      const b = new BlobEntity(
-        x || rand(0, this.width),
-        y || rand(0, this.height),
-        rand(-1.8, 1.8),
-        rand(-1.8, 1.8),
-        Math.floor(rand(0, 360)),
-        this.ctx,
-        this.width, this.height
-      );
-      this.blobs.push(b);
-    }
-
-    _removeRandomBlob() {
-      if (this.blobs.length <= this.MIN_BLOBS) return;
-      const idx = Math.floor(rand(0, this.blobs.length));
-      this.blobs.splice(idx, 1);
-    }
-
-    _drawLinks() {
-      const ctx = this.ctx;
-      ctx.save();
-      for (let i = 0; i < this.blobs.length; i++) {
-        for (let j = i + 1; j < this.blobs.length; j++) {
-          const b1 = this.blobs[i], b2 = this.blobs[j];
-          const midX = (b1.x + b2.x) / 2, midY = (b1.y + b2.y) / 2;
-          ctx.lineWidth = 1.5;
-          ctx.strokeStyle = `hsla(${b1.hue},60%,70%,0.35)`;
-          ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(midX, midY); ctx.stroke();
-          ctx.strokeStyle = `hsla(${b2.hue},60%,70%,0.35)`;
-          ctx.beginPath(); ctx.moveTo(midX, midY); ctx.lineTo(b2.x, b2.y); ctx.stroke();
+    function draw(advance) {
+      if (destroyed) return;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = (props.options && props.options.background) || "rgb(24,12,16)";
+      ctx.fillRect(0, 0, width, height);
+      for (const item of blobs) {
+        if (advance && !reducedMotion.matches) {
+          item.x += item.vx; item.y += item.vy;
+          if (item.x < 0.08 || item.x > 0.92) item.vx *= -1;
+          if (item.y < 0.08 || item.y > 0.92) item.vy *= -1;
         }
+        let x = item.x * width, y = item.y * height;
+        if (pointer.active) {
+          const dx = x - pointer.x, dy = y - pointer.y, distance = Math.hypot(dx, dy) || 1;
+          if (distance < 180) {
+            const force = (180 - distance) / 180;
+            x += dx / distance * force * 18;
+            y += dy / distance * force * 18;
+          }
+        }
+        const gradient = ctx.createRadialGradient(x, y, 0, x, y, item.radius);
+        gradient.addColorStop(0, "hsla(" + item.hue + ",62%,58%,0.26)");
+        gradient.addColorStop(1, "hsla(" + item.hue + ",62%,30%,0)");
+        ctx.fillStyle = gradient;
+        ctx.beginPath(); ctx.arc(x, y, item.radius, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.restore();
-    }
-
-    _loop() {
-      const ctx = this.ctx;
-      const w = this.canvas.width, h = this.canvas.height;
-      ctx.clearRect(0, 0, w, h);
-      // dark reddish background as in your sample
-      ctx.fillStyle = 'rgb(24,12,16)'; // slightly modified very dark red
-      ctx.fillRect(0, 0, w, h);
-
-      for (let b of this.blobs) {
-        b.update(w, h);
-        b.interact(this.mouse.x, this.mouse.y);
-        b.draw();
+      ctx.lineWidth = 1;
+      for (let i = 0; i < blobs.length; i++) for (let j = i + 1; j < blobs.length; j++) {
+        const a = blobs[i], b = blobs[j];
+        const distance = Math.hypot((a.x - b.x) * width, (a.y - b.y) * height);
+        if (distance > 280) continue;
+        ctx.strokeStyle = "hsla(" + a.hue + ",55%,74%," + ((1 - distance / 280) * 0.18) + ")";
+        ctx.beginPath(); ctx.moveTo(a.x * width, a.y * height); ctx.lineTo(b.x * width, b.y * height); ctx.stroke();
       }
-      this._drawLinks();
-
-      this.raf = requestAnimationFrame(() => this._loop());
     }
-
-    destroy() {
-      // stop loop
-      if (this.raf) cancelAnimationFrame(this.raf);
-      window.removeEventListener('resize', this._onResize);
-      this.canvas.removeEventListener('pointermove', this._onPointer);
-      this.canvas.removeEventListener('pointerdown', this._onDown);
-      this.canvas.removeEventListener('pointerup', this._onUp);
-      this.canvas.removeEventListener('pointercancel', this._onUp);
-      // try to clear canvas
-      try { this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height); } catch (e) {}
-      return Promise.resolve();
+    function stop() { if (frame !== null) cancelAnimationFrame(frame); frame = null; }
+    function tick(time) {
+      frame = null;
+      if (destroyed || document.hidden || reducedMotion.matches) return;
+      if (time - lastFrame >= 33) { lastFrame = time; draw(true); }
+      frame = requestAnimationFrame(tick);
     }
-
-    _mousePressed() {
-    if (mouseButton === LEFT) {
-      _addBlob(mouseX, mouseY);
-      return false;
-    } else if (mouseButton === RIGHT) {
-      _removeRandomBlob();
-      return false;
+    function resume() {
+      stop();
+      if (destroyed) return;
+      if (reducedMotion.matches || document.hidden) draw(false);
+      else frame = requestAnimationFrame(tick);
     }
+    function pointerMove(event) {
+      if (event.pointerType !== "touch") pointer = { x: event.clientX, y: event.clientY, active: true };
+    }
+    function pointerLeave() { pointer.active = false; }
+    window.addEventListener("resize", resize, { passive: true, signal: listeners.signal });
+    window.addEventListener("pointermove", pointerMove, { passive: true, signal: listeners.signal });
+    window.addEventListener("pointerout", pointerLeave, { passive: true, signal: listeners.signal });
+    document.addEventListener("visibilitychange", resume, { signal: listeners.signal });
+    reducedMotion.addEventListener("change", resume, { signal: listeners.signal });
+    if (signal) signal.addEventListener("abort", destroy, { once: true });
+    resize(); resume();
+    function destroy() {
+      if (destroyed) return;
+      destroyed = true; stop(); listeners.abort();
+      if (signal) signal.removeEventListener("abort", destroy);
+      blobs.length = 0; pointer.active = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.width = 0; canvas.height = 0;
+    }
+    return { root: canvas, update({ props: next } = {}) { props = next || {}; draw(false); }, destroy };
   }
-  }
-
-  window.LumoBackgrounds['blob'] = BlobBG;
-})();
+});
