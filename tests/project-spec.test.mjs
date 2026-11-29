@@ -30,6 +30,8 @@ test("ZTMF v1 has an explicit versioned root grammar and rejects legacy syntax",
   assert.match(spec, /ExpressionNode/);
   assert.match(spec, /There is no adapter, fallback parser or implicit conversion/);
   assert.match(spec, /Raw HTML, `script` nodes/);
+  assert.match(spec, /on\\.click\\.prevent/);
+  assert.match(spec, /named single-segment parameters/);
 });
 
 test("compiler spec defines separate frontends and one normalized IR", async () => {
