@@ -521,7 +521,8 @@ function splitBody(raw, fullSource, offset) {
         throw new MoltSyntaxError("Expected comma between components", fullSource, offset + raw.indexOf(list) + cursor);
       }
     }
-  } else if (contStart < 0) {
+  }
+  if (componentMatch && contStart < 0) {
     const marker = htmlSource.search(/\bcomponents\s*=/);
     if (marker >= 0) htmlSource = htmlSource.slice(0, marker).trim();
   }
