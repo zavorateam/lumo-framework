@@ -18,7 +18,8 @@ const sourceFiles = [
   "legacy/prototype/bg/cubic.js",
   "examples/molt-pre/components/badge.js",
   "examples/apps/timeline-editor/components/timeline-editor.js",
-  "examples/apps/timeline/components/timeline-app.js"
+  "examples/apps/timeline/components/timeline-app.js",
+  "examples/apps/kaleidoskopus/components/kaleidoskopus.js"
 ];
 
 let failed = false;

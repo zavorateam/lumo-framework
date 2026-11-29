@@ -89,3 +89,19 @@ test("Timeline ZTMF port bundles the source datasets and compiles", async () => 
     await rm(temp, { recursive: true, force: true });
   }
 });
+
+
+test("Kaleidoskopus ZTMF port removes remote renderer dependencies", async () => {
+  const component = await readFile(new URL("../examples/apps/kaleidoskopus/components/kaleidoskopus.js", import.meta.url), "utf8");
+  const page = await readFile(new URL("../examples/apps/kaleidoskopus/page.ztmf", import.meta.url), "utf8");
+  assert.match(page, /DOCTYPE ztmf 1\.0/);
+  assert.match(component, /AudioContext/);
+  assert.match(component, /createAnalyser/);
+  assert.match(component, /canvas\.toBlob/);
+  assert.match(component, /api\.open-meteo\.com/);
+  assert.match(component, /navigator\.geolocation/);
+  assert.match(component, /lifetime\.abort\(\)/);
+  assert.match(component, /observer\?\.disconnect\(\)/);
+  assert.doesNotMatch(component, /cdnjs\.cloudflare\.com|cdn\.tailwindcss\.com|window\.PIXI|saveAs\(/);
+  assert.doesNotMatch(component, /eval\s*\(|new Function|innerHTML\s*=/);
+});

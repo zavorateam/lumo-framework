@@ -1,0 +1,19 @@
+<!DOCTYPE ztmf 1.0>
+
+use component Kaleidoskopus from "./components/kaleidoskopus.js"
+
+meta {
+  title = "Kaleidoskopus 2"
+  lang = "en"
+  description = "Audio-reactive kaleidoscopic visualizer."
+  style = "./styles.css"
+}
+
+body {
+  cont {
+    <main class="kaleidoskopus-host">
+      <div data-molt-component="Kaleidoskopus"></div>
+    </main>
+  }
+  components = Kaleidoskopus {}
+}
