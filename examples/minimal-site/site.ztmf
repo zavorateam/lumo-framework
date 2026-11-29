@@ -13,6 +13,7 @@ site {
 
   imports {
     component Counter from "./components/counter.ztmf"
+    component StatusBadge from "./components/status-badge.js"
     module actions from "./actions.js"
   }
 
