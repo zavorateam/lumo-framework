@@ -159,8 +159,8 @@ test("static build creates a browser-ready output tree and copies local resource
     assert.deepEqual(Object.keys(manifest.backgroundModules).sort(), ["blob", "cnprtcl", "cubic"]);
     for (const name of ["blob", "cnprtcl", "cubic"]) {
       const background = await readFile(path.join(outDir, "_lumo", "backgrounds", name + ".js"), "utf8");
-      assert.match(background, /export default Object\\.freeze/);
-      assert.doesNotMatch(background, /window\\.LumoBackgrounds/);
+      assert.match(background, /export default Object\.freeze/);
+      assert.doesNotMatch(background, /window\.LumoBackgrounds/);
       assert.match(background, /prefers-reduced-motion/);
       assert.match(background, /visibilitychange/);
     }

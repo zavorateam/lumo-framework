@@ -31,7 +31,7 @@ test("ZTMF 1.0 specification describes the MOLT layer and ZTMF components", asyn
   assert.match(spec, /cont/);
   assert.match(spec, /canonical MOLT specification and semantics remain authoritative/);
   assert.match(spec, /cooperative coroutines/);
-  assert.ok(spec.includes("update(props, context)"));
+  assert.ok(spec.includes("update({ props, previousProps }, context)"));
 });
 test("new CLI, compiler and browser runtime are real source modules", async () => {
   for (const path of [
