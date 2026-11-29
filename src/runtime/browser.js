@@ -246,12 +246,22 @@ export async function start(options = {}) {
 
       if (definition.name === "back") {
         const button = document.createElement("button");
+        const parts = (definition.propsSource || "").split(",").map((part) => part.trim());
+        const rawTarget = parts.at(-1) || "/";
+        const target = rawTarget.replace(/^["']|["']$/g, "");
+        const position = parts[0] || "bottom-left";
         button.type = "button";
         button.className = "molt-back-button";
         button.textContent = "Back";
+        button.style.position = "fixed";
+        button.style.zIndex = "10";
+        if (position.includes("top")) button.style.top = "1rem";
+        else button.style.bottom = "1rem";
+        if (position.includes("right")) button.style.right = "1rem";
+        else button.style.left = "1rem";
         button.addEventListener("click", () => {
           if (history.length > 1) history.back();
-          else location.assign(definition.propsSource.split(",").at(-1)?.trim() || "/");
+          else location.assign(target);
         }, { signal: abort.signal });
         document.body.append(button);
         componentInstances.push({ root: button, destroy: () => button.remove(), cleanups: [] });
@@ -277,8 +287,18 @@ export async function start(options = {}) {
         if (!instance || !(instance.root instanceof Element)) throw new TypeError("Component must return an Element root");
         holder.root = instance.root;
         holder.destroy = instance.destroy;
-        document.body.append(instance.root);
-        if (typeof instance.connected === "function") instance.connected();
+        const mountPoint = [...root.querySelectorAll("[data-molt-component]")].find(
+          (element) => element.getAttribute("data-molt-component") === definition.name
+        );
+        if (mountPoint) mountPoint.append(instance.root);
+        else document.body.append(instance.root);
+        try {
+          if (typeof instance.connected === "function") instance.connected();
+        } catch (error) {
+          controller.abort();
+          instance.root.remove();
+          throw error;
+        }
         holder.destroy = async () => {
           if (controller.signal.aborted) return;
           controller.abort();
