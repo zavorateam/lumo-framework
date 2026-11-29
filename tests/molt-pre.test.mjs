@@ -56,17 +56,17 @@ test("body content is a raw HTML boundary and may contain CSS, selectors and tem
     "      }",
     "    </style>",
     "    <script>",
-    '      const template = \`literal { braces }\`;',
+    "      const template = `literal { braces }`;",
     "    </script>",
     "    <main>hello</main>",
     "  }",
     "  components = theme {bottom-right}",
     "}"
-  ].join("\\n");
+  ].join("\n");
   const ast = parseMolt(source);
   assert.match(ast.body.html, /@media/);
   assert.match(ast.body.html, /#app/);
-  assert.match(ast.body.html, /literal \\\\{ braces \\\\}/);
+  assert.ok(ast.body.html.includes("literal { braces }"));
   assert.deepEqual(ast.body.components.map((item) => item.name), ["theme"]);
 });
 
