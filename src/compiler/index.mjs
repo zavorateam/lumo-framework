@@ -28,11 +28,11 @@ function hash(value) {
   return createHash("sha256").update(value).digest("hex").slice(0, 12);
 }
 
-function safeAssetName(filePath) {
+function safeAssetName(filePath, content) {
   const base = path.basename(filePath);
   const ext = path.extname(base);
   const stem = path.basename(base, ext).replace(/[^A-Za-z0-9._-]/g, "-") || "asset";
-  return stem + "-" + hash(filePath) + ext;
+  return stem + "-" + hash(content) + ext;
 }
 
 function isInside(root, target) {
@@ -151,8 +151,8 @@ async function buildIntoStage(ast, root, stage, compileResult) {
     const file = await resolveLocalFile(root, imported.from);
     const content = await readFile(file);
     const name = "components/" + imported.name + "-" + hash(content) + path.extname(file);
-    const href = await copyResource(root, imported.from, stage, "_lumo/" + name);
-    manifest.componentModules[imported.name] = href;
+    await copyResource(root, imported.from, stage, "_lumo/" + name);
+    manifest.componentModules[imported.name] = "./" + name;
   }
 
   await mkdir(path.join(stage, "_lumo"), { recursive: true });

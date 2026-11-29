@@ -90,6 +90,7 @@ test("static build creates a browser-ready output tree and copies local resource
     assert.ok(!html.includes('src="/_lumo/'));
     assert.ok(manifest.styles.length === 1);
     assert.ok(manifest.componentModules.Badge);
+    assert.match(manifest.componentModules.Badge, /^\.\/components\//);
     assert.match(actions, /export function increment/);
     assert.match(runtime, /createStore/);
   } finally {
