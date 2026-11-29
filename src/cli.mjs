@@ -53,7 +53,7 @@ async function main() {
     }
     if (siteCommand === "build") {
       const result = await buildSiteProject({ entry: siteEntry, outDir: parsedSite.outDir });
-      process.stdout.write("Built multi-route static site\\n");
+      process.stdout.write("Built multi-route static site\n");
       process.stdout.write("Entry: " + result.entry + "\n");
       process.stdout.write("Output: " + result.outDir + "\n");
       process.stdout.write("Routes: " + result.site.routes.map((route) => route.path).join(", ") + "\n");
