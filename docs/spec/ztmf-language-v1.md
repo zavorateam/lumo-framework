@@ -242,7 +242,7 @@ The grammar is followed by semantic constraints below. The parser MUST reject am
 ### 4.1 Section constraints
 
 - `site` MUST contain exactly one `meta` section and exactly one `routes` section. It MAY contain one each of `state`, `imports`, `navigation` and `styles`.
-- Every route declaration path MUST begin with `/`, contain no query or fragment, and use static segments or named single-segment parameters such as `/users/:userId`. Route parameters cannot be empty, repeated or named with reserved property names. Wildcards and optional segments are not supported in v1. A route path cannot contain empty interior segments, `.` or `..` segments, or percent-encoded path separators.
+- Every route declaration path MUST begin with `/`, contain no query or fragment, and use static segments or named single-segment parameters such as `/users/:userId`. Route parameters cannot be empty, repeated, or named `__proto__`, `prototype` or `constructor`. Wildcards and optional segments are not supported in v1. A route declaration MUST NOT end in a slash unless it is the root route `/`. A route path cannot contain empty interior segments, `.` or `..` segments, or percent-encoded path separators.
 - `page` MUST contain exactly one `view` section and MAY contain one `meta` section.
 - `component Name` MUST contain exactly one `view` section and MAY contain one `props` section. The `view` MUST contain exactly one non-void HTML root element; nested children may contain multiple nodes.
 - Duplicate sections, duplicate identifiers, duplicate routes and unknown section names are errors.
