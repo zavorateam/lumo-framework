@@ -132,7 +132,7 @@ The component file is imported and registered by the site manifest. The identifi
 - Source is UTF-8. A single leading UTF-8 BOM MAY be ignored.
 - Keywords and identifiers are ASCII and case-sensitive. Identifiers match `[A-Za-z_][A-Za-z0-9_]*`.
 - HTML element names are lowercase HTML tag names. Component names begin with an uppercase ASCII letter.
-- Property paths use dot-separated identifiers, for example `on.click` and `state.counter`.
+- Property paths use dot-separated identifiers, for example `state.counter`, `actions.increment` and `on.click.prevent`. Event binding paths use the first segment after `on` as the event name and the remaining segments, when present, as modifiers.
 - Strings use JSON-compatible double-quoted string syntax. Single-quoted strings and template literals are not part of v1.
 - Numbers follow JSON number syntax and MUST be finite.
 - Boolean and null literals are `true`, `false` and `null`.
@@ -242,8 +242,9 @@ The grammar is followed by semantic constraints below. The parser MUST reject am
 ### 4.1 Section constraints
 
 - `site` MUST contain exactly one `meta` section and exactly one `routes` section. It MAY contain one each of `state`, `imports`, `navigation` and `styles`.
+- Every route declaration path MUST begin with `/`, contain no query or fragment, and use static segments or named single-segment parameters such as `/users/:userId`. Route parameters cannot be empty, repeated or named with reserved property names. Wildcards and optional segments are not supported in v1. A route path cannot contain empty interior segments, `.` or `..` segments, or percent-encoded path separators.
 - `page` MUST contain exactly one `view` section and MAY contain one `meta` section.
-- `component Name` MUST contain exactly one `view` section and MAY contain one `props` section.
+- `component Name` MUST contain exactly one `view` section and MAY contain one `props` section. The `view` MUST contain exactly one non-void HTML root element; nested children may contain multiple nodes.
 - Duplicate sections, duplicate identifiers, duplicate routes and unknown section names are errors.
 - Declarations are allowed only in their corresponding sections. For example, a `route` declaration outside `routes` is an error.
 - The site manifest defines the only application-wide reactive state. Pages and components MUST NOT declare independent reactive stores.
@@ -268,7 +269,8 @@ A property path resolving to an exported function is valid only as the value of 
 
 - Native elements MUST be selected from a versioned HTML element/attribute allowlist. Unknown native elements are errors unless represented as an explicitly imported component.
 - Native attributes are validated against the element's attribute schema. `class` accepts a string or an array of strings.
-- `on.<event>` attributes MUST reference an exported action function from an imported module. Inline event code is forbidden.
+- Native `on.<event>` attributes MUST reference an exported action function from an imported module. Component `on.<event>` attributes MUST reference an exported action function and the event MUST be declared by the component descriptor.
+- V1 supports the modifiers `.prevent`, `.stop`, `.once` and `.self` after the event name. Duplicate or unsupported modifiers are errors. `.prevent` is valid only for cancelable native DOM events; `.stop` and `.self` apply only to native DOM events; `.once` may apply to native or declared component events. Modifier meaning is defined by the browser runtime specification.
 - Component attributes are props and MUST match the imported component's declared prop schema. Unknown props, missing required props and invalid types are errors.
 - Component children are a default slot. Named slots are reserved for a later format revision.
 - Void HTML elements MUST NOT have child blocks. Non-void elements MUST have a child block, even when empty.
@@ -277,7 +279,9 @@ A property path resolving to an exported function is valid only as the value of 
 
 ### 4.4 State and action values
 
-The site `state` section accepts JSON-compatible values only: null, booleans, finite numbers, strings, arrays and plain objects. Functions, symbols, BigInt, DOM nodes, cyclic objects and class instances are not state values.
+The site `state` section accepts JSON-compatible literal values only: null, booleans, finite numbers, strings, arrays and plain objects recursively composed from those literals. State initializers MUST NOT reference imports, state variables, route data or expressions with operators. Functions, symbols, BigInt, DOM nodes, cyclic objects, accessors and class instances are not state values.
+
+A site manifest is the only place where initial application state is declared. A route transition does not create a new state scope. Runtime action behavior and patch semantics are defined in the browser runtime specification.
 
 State is read-only during expression evaluation. A JavaScript action receives an immutable state snapshot and returns a validated patch; it never receives a mutable reference to the store. A patch is committed atomically. The exact action execution context is specified in the runtime contract.
 
