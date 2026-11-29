@@ -281,17 +281,60 @@ export async function start(options = {}) {
   async function mountComponents() {
     for (const definition of manifest.components || []) {
       if (definition.name === "bg") {
-        const node = document.createElement("div");
+        const props = resolveComponentProps(definition.name, store.getSnapshot());
+        const effect = typeof props.effect === "string" ? props.effect : null;
+        const node = document.createElement(effect ? "canvas" : "div");
         node.dataset.moltBuiltin = "bg";
         node.setAttribute("aria-hidden", "true");
-        node.style.cssText = "position:fixed;inset:0;z-index:-1;pointer-events:none;";
-        const apply = (props) => {
-          node.style.background = typeof props.color === "string" ? props.color :
-            typeof props.background === "string" ? props.background : "";
+        node.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;";
+        const apply = (nextProps) => {
+          node.style.background = typeof nextProps.color === "string" ? nextProps.color :
+            typeof nextProps.background === "string" ? nextProps.background : "";
         };
-        apply(resolveComponentProps(definition.name, store.getSnapshot()));
+        apply(props);
         document.body.prepend(node);
-        componentInstances.push({ name: definition.name, root: node, updateProps: apply, destroy: () => node.remove(), cleanups: [] });
+
+        if (effect) {
+          const modulePath = manifest.backgroundModules?.[effect];
+          if (!modulePath || !/^[a-z][a-z0-9_-]*$/.test(effect)) {
+            node.remove();
+            emitDiagnostic("MOLT_BACKGROUND_MISSING", "Background effect is not packaged: " + effect);
+            continue;
+          }
+          try {
+            const moduleUrl = new URL(modulePath, manifestUrl);
+            if (moduleUrl.origin !== location.origin) {
+              throw new TypeError("Background modules must be same-origin");
+            }
+            await import(moduleUrl.href);
+            const Background = window.LumoBackgrounds?.[effect];
+            if (typeof Background !== "function") {
+              throw new TypeError("Packaged background did not register: " + effect);
+            }
+            const instance = new Background(node, props.options || {});
+            componentInstances.push({
+              name: definition.name,
+              root: node,
+              updateProps: apply,
+              destroy: async () => {
+                await instance.destroy?.();
+                node.remove();
+              },
+              cleanups: []
+            });
+          } catch (error) {
+            node.remove();
+            emitDiagnostic("MOLT_BACKGROUND_LOAD", error.message, { effect });
+          }
+        } else {
+          componentInstances.push({
+            name: definition.name,
+            root: node,
+            updateProps: apply,
+            destroy: () => node.remove(),
+            cleanups: []
+          });
+        }
         continue;
       }
 

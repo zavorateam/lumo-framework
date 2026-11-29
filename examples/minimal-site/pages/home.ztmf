@@ -17,4 +17,5 @@ body {
       <button type="button" data-molt-action="increment">Increment</button>
     </main>
   }
+  components = bg {effect: "cubic"}
 }

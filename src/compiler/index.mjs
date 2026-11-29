@@ -108,6 +108,7 @@ export function compileSource(source, options = {}) {
       propsSource: component.propsSource
     })),
     componentModules: {},
+    backgroundModules: {},
     styles: [],
     icon: null
   };
@@ -158,6 +159,16 @@ async function buildIntoStage(ast, projectRoot, sourceDir, stage, compileResult)
     manifest.componentModules[imported.name] = "./" + name;
   }
 
+  const backgroundNames = ["blob", "cubic", "cnprtcl"];
+  manifest.backgroundModules = {};
+  for (const name of backgroundNames) {
+    const source = path.join(path.dirname(RUNTIME_SOURCE), "backgrounds", name + ".js");
+    const destination = path.join(stage, "_lumo", "backgrounds", name + ".js");
+    await mkdir(path.dirname(destination), { recursive: true });
+    await copyFile(source, destination);
+    manifest.backgroundModules[name] = "./backgrounds/" + name + ".js";
+  }
+
   await mkdir(path.join(stage, "_lumo"), { recursive: true });
   await writeFile(path.join(stage, "_lumo", "actions.mjs"), compileResult.actions, "utf8");
   await writeFile(path.join(stage, "_lumo", "manifest.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
@@ -195,7 +206,7 @@ export async function buildProject(options = {}) {
       entry,
       outDir,
       manifest: compiled.manifest,
-      files: ["index.html", "_lumo/manifest.json", "_lumo/actions.mjs", "_lumo/runtime.js", "_lumo/tasks.js"]
+      files: ["index.html", "_lumo/manifest.json", "_lumo/actions.mjs", "_lumo/runtime.js", "_lumo/tasks.js", "_lumo/backgrounds/blob.js", "_lumo/backgrounds/cubic.js", "_lumo/backgrounds/cnprtcl.js"]
     };
   } catch (error) {
     if (movedOld) {
