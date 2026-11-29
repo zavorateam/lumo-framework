@@ -1,0 +1,18 @@
+<!DOCTYPE ztmf 1.0>
+
+use component TimelineEditor from "./components/timeline-editor.js"
+
+meta {
+  title = "Timeline Editor Pro"
+  lang = "ru"
+  description = "Timeline data editor with local JSON import/export and Gist synchronization."
+}
+
+body {
+  cont {
+    <main class="timeline-editor-host">
+      <div data-molt-component="TimelineEditor"></div>
+    </main>
+  }
+  components = TimelineEditor {}
+}
