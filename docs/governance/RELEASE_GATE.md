@@ -1,64 +1,74 @@
 # Release gate
 
-**Current state:** draft source-release automation is configured; no tag or release has been created. The compiler/browser build is not implemented yet.
+**Current state:** MOLT pre 0.1 preview implementation; no tag or release has been created.
 
 ## Owner-approved distribution model
 
 1. GitHub Releases are a primary distribution channel.
-2. The compiled browser build is a primary deliverable and must be usable as static files without a required application backend.
+2. The compiled browser build is a primary deliverable and must be deployable as static files without a required application backend.
 3. npm is also an intended distribution channel.
 
-The project license is Apache-2.0. This decision is recorded in `LICENSE`, `package.json` and the owner-approved project instructions.
+The project license is Apache-2.0. The current npm package remains private while the compiler/runtime API and source language are preliminary.
 
-## Current tag contract
+## Current implementation evidence
 
-Pushing a tag in the form `vX.Y.Z` starts `.github/workflows/release-draft.yml`. The tag must match the `version` field in `package.json`.
+The repository contains:
+- a tokenizer and parser for the documented MOLT pre 0.1 subset;
+- JavaScript code generation for supported declarations, expressions and statements;
+- a one-page static compiler and CLI;
+- a generated browser manifest, action module and runtime;
+- a browser state/action store and a ZTMF component declaration surface;
+- a working example project and parser/compiler/store/build tests.
 
-Before creating a draft, the workflow:
-1. Installs the lockfile with lifecycle scripts disabled.
-2. Runs repository checks.
-3. Audits the production dependency tree.
-4. Stops if a required validation fails.
+This is a preview implementation, not a stable MOLT compiler or complete Lumo framework. The canonical MOLT grammar/type system, multi-route compilation, Markdown/HTML frontends, Dev Server/HMR, accessibility and full browser QA remain outstanding.
 
-The current release job creates:
-- a tagged source archive in `.tar.gz` format;
-- a tagged source archive in `.zip` format;
-- an SPDX SBOM;
-- a `SHA256SUMS` manifest covering the release assets.
+## Existing draft-release workflow
 
-The GitHub Release is created as a **draft**. A retry may refresh assets on an existing draft. The workflow refuses to overwrite an already published release.
+Pushing a tag in the form vX.Y.Z starts .github/workflows/release-draft.yml. The tag must match the version field in package.json.
 
-**Current limitation:** the workflow produces source evidence only. It does not yet compile or attach the browser build. Stage 5 must update it to build and attach the browser distribution from the same tagged source and compiler version.
+The current workflow:
+1. installs the lockfile with lifecycle scripts disabled;
+2. runs npm run check;
+3. audits production dependencies;
+4. creates source tar.gz and zip archives;
+5. generates an SPDX SBOM and SHA256SUMS;
+6. creates or refreshes a draft GitHub Release only.
+
+**Known gap:** the workflow does not yet invoke the MOLT-pre static compiler or attach the compiled browser build. Stage 11 must update it to build and attach the browser distribution from the same tagged source and compiler version.
 
 ## npm publication
 
-The package currently declares `private: true` intentionally. It is licensed under Apache-2.0, but its compiler/runtime entrypoints do not yet exist. npm publication remains disabled until:
-- a usable package layout and export map exist;
-- package contents are tested from a clean install;
-- license and third-party notices are verified;
-- the compiler/runtime/build quality gates pass;
-- the owner explicitly approves the actual publication.
+npm publication is not currently enabled. Before enabling it:
+- the canonical MOLT language contract must be reconciled with the main language project;
+- package contents and exports must be tested from a clean install;
+- license/third-party notices and npm package provenance must be reviewed;
+- multi-route/compiler/runtime/security/browser quality gates must pass;
+- the owner must explicitly approve publication.
 
-npm is an approved intended channel, not an authorization to publish an incomplete package or to publish automatically on every tag.
+npm is an approved intended channel, not an instruction to publish an incomplete package automatically.
 
 ## Required automated checks and branch policy
 
-- CI, CodeQL and Secret Scanning are configured for pushes to `main` and `work/**`, pull requests to `main` and scheduled scans.
+- CI, CodeQL and Secret Scanning are configured for pushes and pull requests.
 - Dependency Review runs on pull requests.
-- Branch protection and repository rulesets are intentionally **not enabled**, per owner decision.
-- Therefore, the workflows are expected to run and report their status, but GitHub does not enforce them as required merge checks through branch protection.
+- Branch protection and repository rulesets are intentionally not enabled per owner decision.
+- Consequently, workflow checks run and report their status but are not configured as GitHub-required merge checks.
 
-The workflow definitions use pinned GitHub Action commit SHAs and scoped permissions. A successful CodeQL workflow means the analysis job completed; it is not by itself a declaration that no security findings exist.
+A successful CodeQL workflow means its analysis job completed; it does not by itself certify the absence of security findings.
 
-## What this workflow does not do
+## Deployment and downstream website
 
-- It does not publish to npm.
-- It does not deploy or modify `zavorateam.github.io`.
-- It does not currently attach the compiled browser build.
-- It does not certify the framework as stable or release-ready.
-
-No tag, public release, npm publication or production deployment has been created during the current implementation work.
+The framework's current static build can be generated locally/through the CLI. GitHub Pages deployment remains gated on a successful CI push to main; it has not been run as part of this implementation. The downstream repository zavorateam/zavorateam.github.io remains read-only and has not been modified.
 
 ## Release-readiness requirements
 
-The current validation suite checks repository syntax and selected specification contracts only. Release readiness still requires parser/compiler correctness, component lifecycle, browser integration, XSS/URL handling, accessibility, Tailwind compatibility, performance, cross-browser support, reproducible browser builds, third-party license inventory and independent review.
+A public release is blocked until:
+- canonical MOLT grammar/type integration is accepted;
+- route-aware builds, runtime navigation and component updates work;
+- parser/semantic/security/browser/accessibility tests pass;
+- Tailwind v4 compatibility and CSS isolation are tested;
+- a supported-browser matrix and performance budgets are documented;
+- reproducible source and browser artifacts, SBOM, checksums and license inventory are verified;
+- the owner approves the exact release and distribution actions.
+
+No tag, public release, npm publication or production deployment has been created during this work.
