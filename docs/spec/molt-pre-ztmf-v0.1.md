@@ -8,7 +8,7 @@
 
 MOLT pre is not a second, independent template DSL. A .ztmf file is a web-oriented pre-form of the user's MOLT programming language, implemented here as a constrained preliminary subset. The language declarations, types, expressions, functions and tasks are the MOLT layer. The body and component tail preserve the recognizable ZTMF authoring model.
 
-The grammar below is an initial implementation subset. It does not claim to be the complete or canonical MOLT language specification. Types are parsed and retained in the AST, but static type checking is not implemented yet.
+The grammar below is an initial implementation subset. MOLT pre 0.1 is not the complete or canonical MOLT language specification. Types are parsed and retained in the AST, but static type checking is not implemented yet.
 
 ## 1. Complete source example
 
