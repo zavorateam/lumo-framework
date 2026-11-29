@@ -1,56 +1,44 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import test from "node:test";
+
+const exists = async (path) => {
+  try {
+    await access(new URL(`../${path}`, import.meta.url));
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("bootstrap package remains private while the public API is being redesigned", async () => {
-  const pkg = JSON.parse(await read("package.json"));
-
-  assert.equal(pkg.name, "lumo-framework");
-  assert.equal(pkg.private, true);
-  assert.equal(pkg.license, "UNLICENSED");
-  assert.equal(pkg.engines.node, ">=22");
-  assert.equal(typeof pkg.scripts.check, "string");
-});
-
-test("legacy browser entrypoint retains the observed public API", async () => {
-  const source = await read("lumo.js");
-
-  assert.match(source, /window\.Lumo\s*=\s*\{/);
-  assert.match(source, /load:\s*loadZtmf/);
-  assert.match(source, /destroyBackgrounds:\s*destroyAllBackgroundInstances/);
-  assert.match(source, /status\s*[,}]/);
-});
-
-test("legacy page lifecycle event remains observable", async () => {
-  const source = await read("lumo.js");
-
-  assert.match(source, /new CustomEvent\(['"]lumo:contentRendered['"]/);
-  assert.match(source, /pageName:\s*meta\.title\s*\|\|\s*url/);
-});
-
-test("legacy main and blocky parsers are both still present", async () => {
-  const source = await read("lumo.js");
-
-  assert.match(source, /function processBody\(/);
-  assert.match(source, /function parseBlocky\(/);
-  assert.match(source, /parseBlocky\(bodyRaw\)/);
-});
-
-test("legacy background plugins keep their registration names", async () => {
-  const expected = [
-    ["bg/blob.js", "blob"],
-    ["bg/cnprtcl.js", "cnprtcl"],
-    ["bg/cubic.js", "cubic"]
+test("legacy prototype source exists only in the historical archive", async () => {
+  const archived = [
+    "legacy/prototype/lumo.js",
+    "legacy/prototype/lumo-bg.js",
+    "legacy/prototype/lumo-theme.js",
+    "legacy/prototype/bg/blob.js",
+    "legacy/prototype/bg/cnprtcl.js",
+    "legacy/prototype/bg/cubic.js"
+  ];
+  const formerEntrypoints = [
+    "lumo.js",
+    "lumo-bg.js",
+    "lumo-theme.js",
+    "bg/blob.js",
+    "bg/cnprtcl.js",
+    "bg/cubic.js"
   ];
 
-  for (const [file, name] of expected) {
-    const source = await read(file);
-    assert.ok(
-      source.includes(`window.LumoBackgrounds['${name}']`) ||
-      source.includes(`window.LumoBackgrounds["${name}"]`),
-      `${file} must register the legacy ${name} background`
-    );
-  }
+  for (const path of archived) assert.equal(await exists(path), true, path);
+  for (const path of formerEntrypoints) assert.equal(await exists(path), false, path);
+});
+
+test("syntax checks never promote the historical prototype into the new runtime", async () => {
+  const checker = await read("scripts/check-syntax.mjs");
+  const readme = await read("README.md");
+  assert.match(checker, /legacy\/prototype/);
+  assert.match(readme, /not part of the new runtime/);
+  assert.match(readme, /No compatibility adapter or fallback parser/);
 });

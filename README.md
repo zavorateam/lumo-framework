@@ -1,311 +1,66 @@
-# Lumo Framework v1.0
+# Lumo Framework
 
-**Lumo** — browser-first JavaScript framework, находящийся в процессе переработки legacy-прототипа.
+**Lumo** — browser-first JavaScript framework for static websites and interactive browser applications.
 
-> **Статус на 2026-11-29:** текущие примеры и API ниже описывают legacy-реализацию. Они сохранены как справочник по существующим потребителям, но не являются полной спецификацией языка или обещанием стабильной совместимости. Публичный релиз и публикация npm-пакета пока отключены.
+> **Status: active redesign.** There is no stable public API or release yet. The repository currently contains the foundation and architecture specifications; the new compiler, runtime, CLI and browser build are not implemented.
 
-Цель новой версии — формальная грамматика и compiler pipeline, статическая сборка, browser runtime, единый контракт компонентов и проверенная совместимость с современными CSS-инструментами.
+## Product direction
 
------
+Lumo is being rebuilt around four independently specified parts:
 
-## 1\. Быстрый старт
+- **ZTMF v1** — a versioned declarative source language for site manifests, pages and components.
+- **Compiler** — separate ZTMF, Markdown and HTML frontends that lower into one validated intermediate representation.
+- **Browser runtime** — deterministic routing, centralized reactive state and a shared component lifecycle.
+- **Tooling** — one compiler pipeline for the development server and static production builds.
 
-### Структура `index.html`
+The first-class product is a browser application that can be compiled to static files and deployed without a required application backend.
 
-Для работы Lumo требуется базовый HTML-файл, который подключает скрипт и содержит контейнеры для приложения.
+## Source formats
 
-```html
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Lumo App</title>
-    <script src="https://zavorateam.github.io/lumo-framework/lumo.js" type="module" defer></script>
-    <style>
-        body { margin: 0; font-family: sans-serif; transition: background 0.3s; }
-        /* Lumo использует CSS переменные для темизации */
-    </style>
-</head>
-<body>
-    <div id="app"></div>
-    
-    <div id="lumo-status" style="display:none; position:fixed; bottom:10px; left:10px; background:#000; color:#fff; padding:5px; z-index:9999;"></div>
-    <script>
-        window.LUMO_START = 'home.ztmf'; 
-    </script>
-</body>
-</html>
+| Extension | Purpose |
+|---|---|
+| `.ztmf` | Lumo's own versioned declarative language |
+| `.md` | CommonMark-compatible Markdown with documented mini-MD extensions |
+| `.html` | Authored HTML document input |
+
+ZTMF v1 begins with `ztmf 1`. Its syntax is new and intentionally incompatible with the old prototype. The previous `<meta>/<body>`, `cont`, Blocky and `components = { ... }` forms are unsupported. No compatibility adapter or fallback parser will be provided.
+
+See:
+- [ZTMF Language v1](docs/spec/ztmf-language-v1.md)
+- [Compiler Pipeline](docs/spec/compiler-pipeline.md)
+- [ADR 0001 — New ZTMF language](docs/adr/0001-new-ztmf-language.md)
+
+## Distribution priorities
+
+1. GitHub Releases with versioned source archives, checksums, SBOM and the compiled browser build.
+2. A directly usable browser build that can be deployed as static files.
+3. npm as an additional package distribution channel.
+
+The Apache-2.0 license is selected. npm publication and public releases remain gated on implementation, release checks and an explicit release action. The npm package currently remains private so an incomplete package cannot be published accidentally.
+
+## Repository status
+
+The old prototype is isolated under [`legacy/prototype/`](legacy/prototype/README.md) for historical reference. It is not part of the new runtime or a compatibility layer.
+
+The new compiler, browser runtime, component system, Dev Server, CLI and production build are still pending implementation. The specifications are drafts for owner review and must not be mistaken for implemented behavior.
+
+## Development checks
+
+Requirements: Node.js 22 or newer.
+
+```sh
+npm ci
+npm run check
 ```
 
-Так же для обработки логики некоторых страниц (если в вашей странице должен быть js-код) вы должны вынести скрипт в отдельный файл и подключить его сразу после подключения lumo. Скрипт должен иметь обработчик вещателей от lumo. 
-Пример скрипта:
-```js
-async function fetchAndPopulateCountries() {
-//основная логика вашего скрипта
-}
+Current checks validate the repository's JavaScript syntax and architectural specification contracts. They do not prove parser, runtime, browser, accessibility or release readiness.
 
-// Слушатель события из lumo.js
-document.addEventListener('lumo:contentRendered', (e) => {
-    // Проверяем, что это наш ZTMF-файл (например, по названию или URL)
-    const isCountriesPage = e.detail.url.endsWith('country.ztmf') || e.detail.pageName === 'Список стран';
-    
-    if (isCountriesPage) {
-        // Запускаем логику загрузки только для этой страницы
-        fetchAndPopulateCountries();
-    }
-});
-```
------
+## Governance
 
-## 2\. Формат файлов `.ztmf`
+The implementation follows [AGENTS.md](AGENTS.md), the [implementation plan](docs/PROJECT_PLAN.md), the [Design Canon compliance map](docs/governance/NORMATIVE_COMPLIANCE.md) and the [release gate](docs/governance/RELEASE_GATE.md).
 
-Файлы ZTMF (Zavora Team Markup File) — это текстовые файлы, разделенные на две секции: **Meta** и **Body**.
+The downstream website repository remains read-only until the separately authorised migration stage.
 
-### Структура файла
+## License
 
-```text
-<meta>
-title = "Моя Страница"
-icon = "./favicon.ico"
-style = "css/style.css"
-rmb_menu = False
-type = "blocky"  
-style {
-  <style>
-  .my-class { color: red; }
-  </style>
-}
-</meta>
-<body>
-...контент...
-components = { theme, back, bg }
-</body>
-```
-
-### Секция `<meta>`
-
-Поддерживает пары `ключ = "значение"` и встроенные блоки.
-
-| Ключ | Описание |
-| :--- | :--- |
-| `title` | Заголовок вкладки браузера. |
-| `icon` | Путь к фавиконке. |
-| `style` | Ссылка на внешний CSS файл (можно несколько через запятую). |
-| `type` | Тип парсера: `main` (главная страница) или `blocky` (страница с информацией и карточками). Если `html`, делает редирект. |
-| `rmb_menu` | Если False, отключает контекстное меню (ПКМ) на странице. |
-| `style { ... }` | Блок для написания CSS стилей прямо внутри файла. |
-
-Примечание:
-- Не важно, задано ли rmb_menu: True или не задано вовсе, если ключ rmb_menu со значением False не найден, контекстное меню будет включено.
-- В стили {} можно вставить секцию стилей (<style></style>), фреймворк поймёт что вы хотите.
------
-
-## 3\. Синтаксис контента (Парсеры)
-
-Lumo поддерживает два режима разметки контента, определяемых в `<meta>`.
-
-### А. Стандартный режим main (Cont Parser)
-Ориентирован на блоки `cont { ... }`.
-
-**Синтаксис:**
-
-```text
-cont {
-    // Простой текст
-    Привет мир <br>
-    
-    // Блоки: имя_класса[содержимое]
-    header[Заголовок]
-    
-    // Вложенность поддерживается
-    card[
-        title[Карточка]
-        text[Описание...]
-    ]
-    
-    // Специальные блоки (будут иметь встроенные стили/классы)
-    center[Текст по центру]
-    grid[Элементы сеткой]
-    column[Элементы колонкой]
-}
-```
-
-  * Все, что внутри `cont {}`, оборачивается в `<div class="cont">`.
-  * `name[text]` превращается в `<div class="name">text</div>`.
-
-### Б. Режим Blocky (`type = "blocky"`)
-
-Более строгий, рекурсивный синтаксис, похожий на CSS/SCSS. Активируется `type="blocky"` в мета-секцию.
-
-**Синтаксис:**
-
-```text
-container {
-    header { Добро пожаловать }
-    main-content {
-        sidebar { Меню }
-        article { Текст статьи... }
-    }
-}
-```
-
-  * `имя { контент }` превращается в `<div class="имя">контент</div>`.
-  * Поддерживает также квадратные скобки `имя [ контент ]`.
-  * Весь контент автоматически оборачивается в `.app > .container`.
-
------
-
-## 4\. Компонентная система
-
-В конце `<body>` можно (и нужно) объявлять используемые компоненты через директиву:
-`components = { comp1, comp2, ... }`
-
-### Встроенные компоненты
-
-#### 1\. `theme` (Переключатель темы)
-
-Добавляет кнопку переключения темной/светлой темы. И её логику
-
-  * **Использование:** `theme` или `theme { top-right }`
-  * **Позиции:** `top-left`, `top-right`, `bottom-left`, `bottom-right`.
-  * **CSS переменные:** Управляет `--bg-color`, `--text-color`, `--header-color`.
-
-#### 2\. `back` (Кнопка "Назад")
-
-Умная кнопка возврата. Пытается использовать `history.back()`, если это невозможно — переходит по указанной ссылке.
-
-  * **Использование:** `back { bottom-right, index.html?file=index.ztmf }`
-  * **Параметры:** `{ позиция, файл_резервного_перехода }`.
-
-  - обратите внимание, чтобы перейти на какую-то ни было страницу, нужно указывать не просто *.ztmf, а ваш начальный html файл (из-за SPA логики), вот так: index.html?file=*.ztmf
-
-#### 3\. `bg` (Управление фоном)
-
-Мощный компонент для статических или динамических фонов (Canvas/WebGL).
-
-**Вариант А: Простой цвет/CSS**
-
-```text
-components = { 
-  bg { color: #333 }
-}
-// или
-components = {
-  bg { background: linear-gradient(to right, red, blue) }
-}
-// или
-components = {
-  bg { color: var(--bg-color) }
-}
-```
-
-**Вариант Б: HTML/Canvas и скрипты**
-Позволяет вставить HTML (например, `<canvas>`) и подключить JS-скрипт из папки `/bg/`.
-
-```text
-components = {
-  bg { 
-    <canvas bg="cubic"></canvas> 
-  }
-}
-```
-
-Lumo автоматически:
-
-1.  Найдет файл `bg/cubic.js`.
-2.  Загрузит его.
-3.  Инициализирует класс, зарегистрированный в `window.LumoBackgrounds['cubic']`.
-
-### Создание JS-скрипта для фона (например `bg/stars.js`)
-
-Скрипт должен зарегистрировать класс в глобальном объекте:
-
-```javascript
-// bg/stars.js
-(function() {
-  class StarsBackground {
-    constructor(canvas, options) {
-      this.ctx = canvas.getContext('2d');
-      // Инициализация анимации...
-    }
-    destroy() {
-      // Очистка таймеров, слушателей событий...
-      // Lumo вызовет это при уходе со страницы
-    }
-  }
-  
-  // Регистрация
-  window.LumoBackgrounds = window.LumoBackgrounds || {};
-  window.LumoBackgrounds['stars'] = StarsBackground;
-})();
-```
-
------
-
-## 5\. Роутинг и SPA
-
-Lumo автоматически перехватывает клики по ссылкам `<a href="page.ztmf">`.
-
-1.  **Загрузка:** Контент загружается через `fetch`.
-2.  **History API:** URL в браузере меняется на `index.html?file=page.ztmf`. Это позволяет безопасно перезагружать страницу (F5), так как сервер вернет `index.html`, а JS снова подгрузит нужный файл.
-3.  **Относительные пути:** Поддерживается автоматическая коррекция путей для ресурсов (картинок/скриптов) относительно текущего ZTMF файла. (но работает странно почему-то)
-
------
-
-## 6\. JavaScript API (`window.Lumo`)
-
-Фреймворк предоставляет глобальный объект `Lumo` для управления извне:
-
-  * **`Lumo.load(url, pushState)`**: Загружает ZTMF файл по URL.
-      * `url` (String): путь к файлу.
-      * `pushState` (Bool): добавлять ли запись в историю браузера.
-  * **`Lumo.status(msg, show, timeout)`**: Показывает/скрывает сообщение в статус-баре.
-  * **`Lumo.destroyBackgrounds()`**: Принудительно уничтожает текущие фоновые экземпляры.
-
-### События
-
-При завершении рендеринга страницы срабатывает событие:
-
-```javascript
-document.addEventListener('lumo:contentRendered', (e) => {
-    console.log('Загружена страница:', e.detail.pageName);
-    console.log('Метаданные:', e.detail.meta);
-});
-```
-
------
-
-## 7\. Пример полной страницы (`hello.ztmf`)
-
-```text
-<meta>
-title = "Привет Lumo"
-type = "blocky"
-style {
-  .welcome-text { font-size: 24px; color: var(--text-color); }
-}
-</meta>
-
-<body>
-cont {
-    center[
-        welcome-text[Добро пожаловать в Lumo Framework]
-        <br>
-        Этот текст отцентрирован.
-    ],
-      grid[
-        <span class="btn"><a href="./pr1.html">Проект 1</a>
-        <span class="btn"><a href="https://figma.com/pr2">Проект 2</a>
-        <span class="btn"><a href="./index.html?file=pr3.ztmf">Проект 3</a>
-    ]
-    <a href="./index.html?file=about.ztmf">О нас</a>
-}
-components = { 
-    theme {top-right},
-    back {bottom-left, index.html?file=index.ztmf },
-    bg { color: var(--bg-color) }
-}
-</body>
-```
-
-## Документация будет дополнятся, вопросы можно задать в issues
+[Apache License, Version 2.0](LICENSE).

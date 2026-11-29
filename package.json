@@ -2,8 +2,8 @@
   "name": "lumo-framework",
   "version": "0.1.0",
   "private": true,
-  "license": "UNLICENSED",
-  "description": "Browser-first JavaScript framework for static content, navigation and interactive components.",
+  "license": "Apache-2.0",
+  "description": "Browser-first JavaScript framework for static websites and interactive applications.",
   "engines": {
     "node": ">=22"
   },
