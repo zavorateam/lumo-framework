@@ -11,5 +11,6 @@
     "check:syntax": "node scripts/check-syntax.mjs",
     "test": "node --test",
     "check": "npm run check:syntax && npm test"
-  }
+  },
+  "type": "module"
 }
