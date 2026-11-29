@@ -10,10 +10,13 @@ function usage() {
     "Lumo ZTMF 1.0 — MOLT source\n\n" +
     "Usage:\n" +
     "  lumo check <file.ztmf>\n" +
-    "  lumo build <file.ztmf> [--out <directory>]\n\n" +
+    "  lumo build <file.ztmf> [--out <directory>]\n" +
+    "  lumo site check <site.ztmf>\n" +
+    "  lumo site build <site.ztmf> [--out <directory>]\n\n" +
     "Commands:\n" +
-    "  check   Parse and validate a ZTMF 1.0 source file\n" +
-    "  build   Generate a static browser site\n"
+    "  check   Parse and validate a ZTMF 1.0 page source\n" +
+    "  build   Generate a static single-page browser output\n" +
+    "  site    Validate or build a multi-route static site\n"
   );
 }
 
@@ -43,17 +46,17 @@ async function main() {
     if (siteCommand === "check") {
       const site = parseSiteManifest(await readFile(path.resolve(siteEntry), "utf8"));
       process.stdout.write("OK: " + path.resolve(siteEntry) +
-        "\\nFormat: " + site.format +
-        "\\nRoutes: " + site.routes.length +
-        "\\nNavigation items: " + site.navigation.length + "\\n");
+        "\nFormat: " + site.format +
+        "\nRoutes: " + site.routes.length +
+        "\nNavigation items: " + site.navigation.length + "\n");
       return;
     }
     if (siteCommand === "build") {
       const result = await buildSiteProject({ entry: siteEntry, outDir: parsedSite.outDir });
       process.stdout.write("Built multi-route static site\\n");
-      process.stdout.write("Entry: " + result.entry + "\\n");
-      process.stdout.write("Output: " + result.outDir + "\\n");
-      process.stdout.write("Routes: " + result.site.routes.map((route) => route.path).join(", ") + "\\n");
+      process.stdout.write("Entry: " + result.entry + "\n");
+      process.stdout.write("Output: " + result.outDir + "\n");
+      process.stdout.write("Routes: " + result.site.routes.map((route) => route.path).join(", ") + "\n");
       return;
     }
     throw new Error("Unknown site command: " + siteCommand);

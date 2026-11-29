@@ -16,7 +16,7 @@ const page = (title, text) => [
   "    <main><h1>" + text + "</h1></main>",
   "  }",
   "}"
-].join("\\n");
+].join("\n");
 
 test("site manifest parses canonical routes and navigation", () => {
   const site = parseSiteManifest([
@@ -35,20 +35,20 @@ test("site manifest parses canonical routes and navigation", () => {
     '    item "About" to "/about/"',
     "  }",
     "}"
-  ].join("\\n"));
+  ].join("\n"));
   assert.equal(site.format, "ztmf-site/1.0");
   assert.deepEqual(site.routes.map((route) => route.path), ["/", "/about/"]);
   assert.deepEqual(site.navigation.map((item) => item.path), ["/", "/about/"]);
 });
 
 test("site manifest rejects duplicate routes and unsafe source paths", () => {
-  const prefix = "<!DOCTYPE ztmf-site 1.0>\\nsite {\\n routes {\\n";
+  const prefix = "<!DOCTYPE ztmf-site 1.0>\nsite {\n routes {\n";
   assert.throws(() => parseSiteManifest(prefix +
-    ' route "/" from "./pages/a.ztmf"\\n route "/" from "./pages/b.ztmf"\\n }\\n}'), /Duplicate route/);
+    ' route "/" from "./pages/a.ztmf"\n route "/" from "./pages/b.ztmf"\n }\n}'), /Duplicate route/);
   assert.throws(() => parseSiteManifest(prefix +
-    ' route "/x/" from "../outside.ztmf"\\n }\\n}'), /relative .ztmf/);
+    ' route "/x/" from "../outside.ztmf"\n }\n}'), /relative .ztmf/);
   assert.throws(() => parseSiteManifest(prefix +
-    ' route "/../x/" from "./pages/a.ztmf"\\n }\\n}'), /traversal/);
+    ' route "/../x/" from "./pages/a.ztmf"\n }\n}'), /traversal/);
 });
 
 test("site build emits independent static route directories and navigation", async () => {
@@ -69,7 +69,7 @@ test("site build emits independent static route directories and navigation", asy
     '    item "About" to "/about/"',
     "  }",
     "}"
-  ].join("\\n"));
+  ].join("\n"));
   try {
     const result = await buildSiteProject({ entry: path.join(root, "site.ztmf"), outDir: out });
     assert.equal(result.site.routes.length, 2);
@@ -78,7 +78,7 @@ test("site build emits independent static route directories and navigation", asy
     const manifest = JSON.parse(await readFile(path.join(out, "_lumo", "site-manifest.json"), "utf8"));
     assert.match(home, /Home route/);
     assert.match(about, /About route/);
-    assert.match(home, /href="\\/about\\/"/);
+    assert.match(home, /href="\/about\/"/);
     assert.match(about, /aria-current="page"/);
     assert.equal(manifest.routes.length, 2);
   } finally {
