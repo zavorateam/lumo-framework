@@ -154,7 +154,7 @@ export function parseSiteManifest(source) {
     const route = normalizeRoute(decodeString(match[1], "route"));
     const file = decodeString(match[2], "route source");
     if (!file || path.isAbsolute(file) || /^[A-Za-z]:/.test(file) ||
-        file.includes("\\") || !file.endsWith(".ztmf") ||
+        file.includes("\\") || file.split("/").includes("..") || !file.endsWith(".ztmf") ||
         /^(?:https?:|javascript:|data:|blob:)/i.test(file)) {
       throw new Error("Route source must be a relative .ztmf file: " + file);
     }
@@ -294,7 +294,7 @@ export async function buildSiteProject(options = {}) {
       entry,
       outDir,
       site,
-      files: site.routes.map(routeOutputPath).concat("_lumo/site-manifest.json")
+      files: site.routes.map((route) => routeOutputPath(route.path)).concat("_lumo/site-manifest.json")
     };
   } catch (error) {
     if (movedOld) {
