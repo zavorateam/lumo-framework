@@ -39,6 +39,9 @@ test("Timeline Editor port never persists Gist tokens or interpolates record con
   assert.match(moduleSource, /localStorage\.removeItem\("tl_gist_token"\)/);
   assert.doesNotMatch(moduleSource, /localStorage\.(?:getItem|setItem)\(['"]tl_gist_token/);
   assert.match(moduleSource, /Authorization['"]?\s*:\s*`Bearer \$\{token\}`/);
+  assert.match(moduleSource, /function getElementById\(id\)/);
+  assert.doesNotMatch(moduleSource, /scope\.getElementById\(/);
+  assert.match(moduleSource, /normalizeGistId\(gistId\)/);
   assert.match(moduleSource, /function safeMediaUrl/);
   assert.match(moduleSource, /image\.src = previewUrl/);
   assert.match(moduleSource, /title\.textContent = String\(displayTitle\)/);
