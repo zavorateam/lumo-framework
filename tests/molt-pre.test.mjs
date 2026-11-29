@@ -14,7 +14,7 @@ test("MOLT pre parses the language header and MOLT declarations", () => {
   const ast = parseMolt(exampleSource);
   assert.equal(ast.version, "0.1");
   assert.equal(ast.meta.title, "MOLT pre 0.1 — Lumo");
-  assert.equal(ast.state.count.value, 0);
+  assert.deepEqual(ast.state.count.value, { type: "Literal", value: 0 });
   assert.equal(ast.functions[0].name, "increment");
   assert.equal(ast.tasks[0].name, "heartbeat");
   assert.equal(ast.structs[0].name, "Point");

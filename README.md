@@ -100,7 +100,7 @@ The project is licensed under Apache-2.0. The package remains private while the 
 
 ## Repository scope
 
-The historical prototype is preserved under legacy/prototype/ only for inspection. It is not imported by the new runtime.
+The historical prototype is preserved under legacy/prototype/ only for inspection. It is not part of the new runtime and is not imported by it.
 
 The downstream repository zavorateam/zavorateam.github.io remains read-only until Lumo is implemented and explicitly accepted for migration.
 
