@@ -7,14 +7,16 @@ const sourceFiles = [
   "legacy/prototype/lumo-theme.js",
   "legacy/prototype/bg/blob.js",
   "legacy/prototype/bg/cnprtcl.js",
-  "legacy/prototype/bg/cubic.js"
+  "legacy/prototype/bg/cubic.js",
+  "examples/minimal-site/actions.js",
+  "examples/minimal-site/components/status-badge.js"
 ];
 
 let failed = false;
 
 for (const file of sourceFiles) {
   if (!existsSync(file)) {
-    console.error(`[legacy syntax] missing archived source file: ${file}`);
+    console.error(`[syntax] missing expected source file: ${file}`);
     failed = true;
     continue;
   }
@@ -26,14 +28,14 @@ for (const file of sourceFiles) {
 
   if (result.error || result.status !== 0) {
     failed = true;
-    console.error(`[legacy syntax] FAILED: ${file}`);
+    console.error(`[syntax] FAILED: ${file}`);
     if (result.error) console.error(result.error.message);
     if (result.stdout) process.stderr.write(result.stdout);
     if (result.stderr) process.stderr.write(result.stderr);
     continue;
   }
 
-  console.log(`[legacy syntax] OK: ${file}`);
+  console.log(`[syntax] OK: ${file}`);
 }
 
 if (failed) process.exitCode = 1;
