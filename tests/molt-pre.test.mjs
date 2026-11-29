@@ -138,7 +138,7 @@ test("resource resolution rejects paths outside the project root", async () => {
   await writeFile(path.join(temp, "secret.css"), "body { color: red }");
   const entry = path.join(project, "site.ztmf");
   await writeFile(entry, [
-    "molt 0.1",
+    "<!DOCTYPE ztmf 1.0>",
     "meta {",
     '  title = "Path test"',
     '  style = "../secret.css"',
