@@ -59,3 +59,33 @@ test("Timeline Editor component owns and releases asynchronous resources", async
   ]) assert.ok(moduleSource.includes(token), "missing teardown handling: " + token);
   assert.match(moduleSource, /shadow\.replaceChildren\(\)/);
 });
+
+
+test("Timeline ZTMF port bundles the source datasets and compiles", async () => {
+  const page = new URL("../examples/apps/timeline/page.ztmf", import.meta.url);
+  const component = await readFile(new URL("../examples/apps/timeline/components/timeline-app.js", import.meta.url), "utf8");
+  assert.match(component, /const DATASETS = \{/);
+  assert.match(component, /function timelinePercent/);
+  assert.match(component, /function validateDataset/);
+  assert.match(component, /function renderClusters/);
+  assert.match(component, /function renderEditor/);
+  assert.match(component, /noopener noreferrer/);
+  assert.doesNotMatch(component, /innerHTML\s*=/);
+  assert.doesNotMatch(component, /eval\s*\(|new Function/);
+  for (const id of ["all", "fiction", "documentary"]) {
+    assert.ok(component.includes('"' + id + '":['));
+  }
+  const temp = await mkdtemp(path.join(os.tmpdir(), "lumo-timeline-"));
+  const outDir = path.join(temp, "site");
+  try {
+    const result = await buildProject({
+      entry: page.pathname,
+      outDir,
+      projectRoot: path.dirname(page.pathname)
+    });
+    assert.ok(result.manifest.componentModules.TimelineApp);
+    assert.equal(result.manifest.styles.length, 1);
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});

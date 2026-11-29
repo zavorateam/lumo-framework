@@ -1,0 +1,19 @@
+<!DOCTYPE ztmf 1.0>
+
+use component TimelineApp from "./components/timeline-app.js"
+
+meta {
+  title = "Timeline of Victory"
+  lang = "ru"
+  description = "Interactive World War II film and series timeline."
+  style = "./styles.css"
+}
+
+body {
+  cont {
+    <main class="timeline-app-host">
+      <div data-molt-component="TimelineApp"></div>
+    </main>
+  }
+  components = TimelineApp {}
+}
