@@ -42,6 +42,34 @@ test("compiler emits action modules, serializable state and static HTML", () => 
   assert.match(result.html, /data-molt-state="count"/);
 });
 
+test("body content is a raw HTML boundary and may contain CSS, selectors and template strings", () => {
+  const source = [
+    "molt 0.1",
+    "meta {",
+    '  title = "Raw body"',
+    "}",
+    "body {",
+    "  cont {",
+    "    <style>",
+    "      @media (max-width: 700px) {",
+    "        #app { color: red; }",
+    "      }",
+    "    </style>",
+    "    <script>",
+    '      const template = \`literal { braces }\`;',
+    "    </script>",
+    "    <main>hello</main>",
+    "  }",
+    "  components = theme {bottom-right}",
+    "}"
+  ].join("\\n");
+  const ast = parseMolt(source);
+  assert.match(ast.body.html, /@media/);
+  assert.match(ast.body.html, /#app/);
+  assert.match(ast.body.html, /literal \\\\{ braces \\\\}/);
+  assert.deepEqual(ast.body.components.map((item) => item.name), ["theme"]);
+});
+
 test("parser rejects unknown format versions and old unversioned syntax", () => {
   assert.throws(() => parseMolt("molt 3.0\nbody { cont { <p>x</p> } }"), /Unsupported MOLT pre version/);
   assert.throws(() => parseMolt("<!DOCTYPE ZTMF><meta></meta><body></body>"), /Expected keyword "molt"/);
