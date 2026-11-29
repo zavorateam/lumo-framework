@@ -40,7 +40,7 @@ body {
 
 MOLT constructs in this preliminary implementation include let, fn, task, struct, enum, match, if, while, loop, await, typed parameters, expressions and numeric unit literals such as 500.ms.
 
-The ZTMF component list deliberately retains the shape "components = name { ... }, ...". The content area retains "cont { ... }" for authored HTML. The previous meta/body source format and Blocky parser are not runtime compatibility modes.
+The ZTMF component list deliberately retains the shape "components = name { ... }, ...". The content area retains "cont { ... }" for authored HTML. The previous meta/body source format and Blocky parser are not runtime compatibility modes. No compatibility adapter or fallback parser is provided for those legacy formats.
 
 See the MOLT pre 0.1 source specification in docs/spec/molt-pre-ztmf-v0.1.md and ADR 0003 in docs/adr/0003-molt-pre-source-language.md.
 

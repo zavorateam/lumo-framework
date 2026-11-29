@@ -191,7 +191,7 @@ Module imports other than component modules are parsed as declarations but are n
 
 ## 5. ZTMF component layer
 
-The existing ZTMF component declaration shape is preserved:
+The existing ZTMF component declaration shape is preserved. The component declaration list has the form `components = name { ... }, name { ... }`; each entry uses an identifier and a brace-delimited props block:
 
 ~~~molt
 components = bg {color: "var(--page-bg)"},
