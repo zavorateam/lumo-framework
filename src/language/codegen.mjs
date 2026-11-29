@@ -38,21 +38,21 @@ export function emitExpression(expression) {
 export function emitStatement(statement, level = 1) {
   const p = pad(level);
   switch (statement.type) {
-    case "VariableDeclaration": return p + "let " + statement.name + " = " + emitExpression(statement.value) + ";\\n";
-    case "ReturnStatement": return p + "return" + (statement.value ? " " + emitExpression(statement.value) : "") + ";\\n";
-    case "ExpressionStatement": return p + emitExpression(statement.expression) + ";\\n";
-    case "AwaitStatement": return p + "await " + emitExpression(statement.argument) + ";\\n";
-    case "BreakStatement": return p + "break;\\n";
-    case "ContinueStatement": return p + "continue;\\n";
+    case "VariableDeclaration": return p + "let " + statement.name + " = " + emitExpression(statement.value) + ";\n";
+    case "ReturnStatement": return p + "return" + (statement.value ? " " + emitExpression(statement.value) : "") + ";\n";
+    case "ExpressionStatement": return p + emitExpression(statement.expression) + ";\n";
+    case "AwaitStatement": return p + "await " + emitExpression(statement.argument) + ";\n";
+    case "BreakStatement": return p + "break;\n";
+    case "ContinueStatement": return p + "continue;\n";
     case "IfStatement": {
       const consequent = emitBlock(statement.consequent, level);
       const alternate = !statement.alternate ? "" : statement.alternate.type === "IfStatement"
         ? " else " + emitStatement(statement.alternate, level).trimStart()
         : " else " + emitBlock(statement.alternate, level);
-      return p + "if (" + emitExpression(statement.test) + ") " + consequent.trimStart() + alternate + "\\n";
+      return p + "if (" + emitExpression(statement.test) + ") " + consequent.trimStart() + alternate + "\n";
     }
-    case "WhileStatement": return p + "while (" + emitExpression(statement.test) + ") " + emitBlock(statement.body, level).trimStart() + "\\n";
-    case "LoopStatement": return p + "while (true) " + emitBlock(statement.body, level).trimStart() + "\\n";
+    case "WhileStatement": return p + "while (" + emitExpression(statement.test) + ") " + emitBlock(statement.body, level).trimStart() + "\n";
+    case "LoopStatement": return p + "while (true) " + emitBlock(statement.body, level).trimStart() + "\n";
     default: throw new Error("Unsupported MOLT statement node: " + statement.type);
   }
 }
@@ -60,34 +60,34 @@ export function emitStatement(statement, level = 1) {
 export function emitBlock(block, level = 1) {
   if (block.type !== "BlockStatement") throw new TypeError("Expected BlockStatement");
   const inner = block.body.map((statement) => emitStatement(statement, level + 1)).join("");
-  return "{\\n" + inner + pad(level) + "}";
+  return "{\n" + inner + pad(level) + "}";
 }
 
 export function emitFunctions(ast) {
   const declarations = [];
   for (const struct of ast.structs) {
-    const fields = struct.fields.map((field) => "  " + field.name + ": null").join(",\\n");
-    declarations.push("export const " + struct.name + " = Object.freeze({\\n" + fields + "\\n});\\n");
+    const fields = struct.fields.map((field) => "  " + field.name + ": null").join(",\n");
+    declarations.push("export const " + struct.name + " = Object.freeze({\n" + fields + "\n});\n");
   }
   for (const enumeration of ast.enums) {
     const variants = enumeration.variants.map((variant) => variant.name + ": " + js(variant.name)).join(", ");
-    declarations.push("export const " + enumeration.name + " = Object.freeze({ " + variants + " });\\n");
+    declarations.push("export const " + enumeration.name + " = Object.freeze({ " + variants + " });\n");
   }
   const functions = ast.functions.map((fn) =>
-    "export function " + fn.name + "(" + fn.params.map((p) => p.name).join(", ") + ") " + emitBlock(fn.body, 0) + "\\n");
+    "export function " + fn.name + "(" + fn.params.map((p) => p.name).join(", ") + ") " + emitBlock(fn.body, 0) + "\n");
   const tasks = ast.tasks.map((task) =>
-    "export async function " + task.name + "(" + task.params.map((p) => p.name).join(", ") + ") " + emitBlock(task.body, 0) + "\\n");
+    "export async function " + task.name + "(" + task.params.map((p) => p.name).join(", ") + ") " + emitBlock(task.body, 0) + "\n");
   const helpers =
-    "const __moltUnit = (value, unit) => Object.freeze({ value, unit });\\n" +
-    "const __moltMilliseconds = (duration) => {\\n" +
-    "  if (typeof duration === \\"number\\") return duration;\\n" +
-    "  if (!duration || typeof duration !== \\"object\\") throw new TypeError(\\"Expected a time unit\\");\\n" +
-    "  const scale = { ns: 0.000001, us: 0.001, ms: 1, s: 1000, min: 60000, h: 3600000 };\\n" +
-    "  if (!(duration.unit in scale)) throw new TypeError(\\"Unsupported time unit: \\" + duration.unit);\\n" +
-    "  return duration.value * scale[duration.unit];\\n" +
-    "};\\n" +
-    "export const delay = (duration) => new Promise((resolve) => setTimeout(resolve, __moltMilliseconds(duration)));\\n";
-  return [helpers, ...declarations, ...functions, ...tasks].join("\\n");
+    "const __moltUnit = (value, unit) => Object.freeze({ value, unit });\n" +
+    "const __moltMilliseconds = (duration) => {\n" +
+    "  if (typeof duration === \"number\") return duration;\n" +
+    "  if (!duration || typeof duration !== \"object\") throw new TypeError(\"Expected a time unit\");\n" +
+    "  const scale = { ns: 0.000001, us: 0.001, ms: 1, s: 1000, min: 60000, h: 3600000 };\n" +
+    "  if (!(duration.unit in scale)) throw new TypeError(\"Unsupported time unit: \" + duration.unit);\n" +
+    "  return duration.value * scale[duration.unit];\n" +
+    "};\n" +
+    "export const delay = (duration) => new Promise((resolve) => setTimeout(resolve, __moltMilliseconds(duration)));\n";
+  return [helpers, ...declarations, ...functions, ...tasks].join("\n");
 }
 
 export function emitInitialState(ast) {
