@@ -20,7 +20,7 @@ Preserve the distinction between confirmed facts, inferences, hypotheses and unk
 - Project license: Apache-2.0.
 - Distribution priorities: GitHub Releases and compiled browser build first; npm is also intended.
 - ZTMF is not a standalone new template DSL. A .ztmf source file is a web-oriented pre-form of the user's MOLT programming language combined with the existing ZTMF HTML/content/component surface.
-- MOLT pre syntax is versioned independently from the historical prototype. The current executable draft is molt 0.1.
+- The page source signature is exactly <!DOCTYPE ztmf 1.0>. Its programming layer is a preliminary MOLT subset, not a separate competing language or a claim of full MOLT conformance.
 - Preserve the recognizable cont { ... } content wrapper and components = name { ... }, ... component declaration shape.
 - Do not implement the previous standalone ZTMF v1 grammar as a competing language.
 - Do not retain the old <meta>/<body> parser, Blocky parser, legacy window.Lumo API or implicit compatibility adapter.
@@ -50,11 +50,13 @@ Preserve the distinction between confirmed facts, inferences, hypotheses and unk
 
 ## MOLT pre security
 
-- The current language signature is molt 0.1. Unknown or missing versions are hard errors.
+- The current page source signature is <!DOCTYPE ztmf 1.0>. Unknown or missing versions are hard errors; the earlier molt 0.1 signature is rejected.
 - Never use eval, Function, dynamic source construction or arbitrary JavaScript evaluation for MOLT expressions.
 - Reject javascript: and unknown resource schemes.
 - Local asset paths must resolve inside the project root; reject path traversal and symlink escapes.
-- Imported JavaScript component modules are trusted project code and are not sandboxed. Document this boundary.
+- Imported JavaScript component modules are trusted project code and are not sandboxed. Their runtime URLs must be relative to and contained by the same-origin build directory.
+- CSS currently rejects @import, url(), expression(), behavior and -moz-binding until dependency-aware asset copying is implemented.
+- Background effects are ESM descriptors, never window globals. They must stop on teardown, hidden tabs and reduced-motion preferences, and must cap canvas memory and per-frame work.
 - The runtime writes dynamic state values through textContent; do not interpolate untrusted values into innerHTML.
 - Validate action payloads and reducer patches as JSON-compatible data. Forbid prototype-related keys.
 - Do not compile remote source documents or automatically fetch third-party components.
@@ -73,7 +75,7 @@ Preserve the distinction between confirmed facts, inferences, hypotheses and unk
 
 ## Current implementation boundary
 
-MOLT pre 0.1 currently implements a restricted lexer/parser, AST, JavaScript code generation, a one-page static compiler/CLI, a browser state/action runtime and a component mounting surface. It is not the complete canonical MOLT language and is not yet a production-ready multi-route framework.
+ZTMF 1.0 currently implements a restricted MOLT lexer/parser, AST, JavaScript code generation, one-page and multi-route static build commands, a browser state/action runtime, cooperative tasks and a versioned component mounting surface. It is not the complete canonical MOLT language, does not yet provide SPA navigation or Dev Server/HMR, and is not a production-ready release.
 
 The old implementation under legacy/prototype is preserved only for historical inspection and must never be imported by new code.
 
@@ -86,6 +88,8 @@ Use Node.js 22 or newer.
 ~~~sh
 npm ci
 npm run check
-npm run molt:check
-npm run molt:build
+npm run ztmf:check
+npm run ztmf:build
+npm run site:check
+npm run site:build
 ~~~

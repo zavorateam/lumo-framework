@@ -1,6 +1,6 @@
 # Component Contract v1 — Draft Specification
 
-- **Status:** Draft for owner review; not implemented
+- **Status:** Draft; runtime implementation is partial and not yet conformant
 - **Contract identifier:** `lumo.component/1`
 - **Applies to:** declarative ZTMF components and JavaScript ES module components
 
@@ -240,3 +240,21 @@ Component implementation is not accepted until tests cover:
 - route-level mass teardown and repeated idempotent destruction.
 
 This document is a draft contract. Its examples are design fixtures, not a claim that the runtime exists.
+
+## 12. Current implementation evidence and limits
+
+The current runtime implements API version validation, a single non-void HTML root check,
+prop schema/type/default/required-key validation, declared event-name and JSON-payload checks,
+same-origin build-directory module resolution, synchronous create/connected/update hooks,
+AbortSignal cancellation, reverse-order registered cleanup and idempotent component destruction.
+A component failure is isolated and reported with an accessible placeholder.
+
+The following v1 requirements remain incomplete and MUST NOT be claimed as implemented:
+- declarative .ztmf component-file frontend and descriptor generation;
+- automatic recreation when a component omits update();
+- transfer of authored child content into the default slot and component-event binding to parent actions;
+- complete runtime manifest/schema validation before mounting every component;
+- browser integration tests for lifecycle failure, focus, route transitions and sibling survival.
+
+onCleanup callbacks are awaited defensively by the runtime, although the intended v1 contract is
+synchronous. Imported JavaScript remains trusted first-party code and is not sandboxed.

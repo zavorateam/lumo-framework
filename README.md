@@ -69,6 +69,8 @@ npm ci
 npm run check
 npm run ztmf:check
 npm run ztmf:build
+npm run site:check
+npm run site:build
 ~~~
 
 Or use the CLI directly:
@@ -115,7 +117,7 @@ Dynamic state values in authored HTML are inserted with textContent. Imported Ja
 
 ## Current implementation limits
 
-- One source file produces one static page; multi-route compilation and browser routing are not implemented.
+- A page source produces one static page; a separate ztmf-site/1.0 manifest emits independent static route directories with ordinary links. SPA route replacement and cross-route state persistence are not implemented.
 - The parser supports a preliminary MOLT subset, not the complete canonical MOLT language.
 - Type annotations are parsed but not statically checked.
 - struct and enum lowering remains preliminary.

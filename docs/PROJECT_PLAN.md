@@ -1,7 +1,7 @@
 # Lumo Framework — implementation and release plan
 
 **Plan baseline:** 2026-11-29  
-**Current branch:** work/molt-precompiler-v2  
+**Current branch:** work/ztmf-integration-hardening (based on PR #2 multi-route head)  
 **Current milestone:** ZTMF 1.0 source contract and cooperative MOLT runtime preview  
 **Release status:** preliminary implementation; no public release exists.
 
@@ -96,7 +96,7 @@ Implemented:
 - temporary-stage build with backup/restore behavior;
 - CLI commands check and build.
 
-The current compiler builds one page per source entry. The final build format must support multiple routes and complete asset/route manifests.
+The page compiler builds one page per source entry. The ztmf-site/1.0 manifest now emits independent static route directories and a route manifest with ordinary links. SPA route replacement, shared state across routes and custom deployment base paths remain unimplemented.
 
 ### Stage 6 — browser runtime and component execution
 
@@ -108,7 +108,9 @@ Implemented:
 - synchronous action reducers and atomic patch validation;
 - DOM state bindings and delegated action events;
 - built-in bg, theme and back components;
-- imported JavaScript components with a versioned descriptor, mount points, AbortSignal and cleanup.
+- imported JavaScript components with a versioned descriptor, mount points, AbortSignal and cleanup;
+- runtime validation for component root/prop/event contracts and same-origin build-directory module paths;
+- first-party ESM backgrounds for blob, cubic and cnprtcl with reduced-motion, hidden-tab and teardown handling.
 
 Outstanding:
 - route-aware navigation and transactional route replacement;
@@ -133,7 +135,7 @@ Verify Tailwind v4 class scanning, Preflight enabled/disabled, CSS scoping, them
 
 **PARTIAL BASELINE ONLY.**
 
-The current implementation rejects local path escape and executable/remote resource schemes, validates action patches and avoids eval/Function. It still needs adversarial parser tests, comprehensive XSS/URL/CSS tests, CSP checks, dependency review on PR, browser fault-injection and component lifecycle leak tests.
+The current implementation rejects unknown URL schemes, absolute/backslash paths and project-root path escape, validates action patches and avoids eval/Function. Runtime module URLs are confined to same-origin build subdirectories. CSS @import, url(), expression(), behavior and -moz-binding are rejected until dependency-aware copying exists. Component descriptor/props/event validation and partial failure cleanup are implemented. Adversarial parser tests, comprehensive browser XSS/URL/CSS tests, CSP checks, a working Dependency Review API, lifecycle fault-injection and leak tests remain outstanding.
 
 ### Stage 10 — initial integrated MOLT-pre 0.1 baseline (historical)
 
@@ -174,7 +176,7 @@ Delivered in branch **work/molt-precompiler-v2**:
 
 The task scheduler is cooperative rather than preemptive. A task can be paused or stopped at runtime checkpoints and managed sleep/yield boundaries, but arbitrary synchronous JavaScript and promises that ignore AbortSignal cannot be forcibly interrupted.
 
-The canonical MOLT grammar and semantics remain an external dependency. The implementation is still a preliminary subset and must not be described as fully MOLT-compatible until compared with the canonical MOLT specification. Full language conformance, multi-route compilation, routing, dev server/HMR, browser/accessibility/visual QA and release-readiness gates remain outstanding.
+The canonical MOLT grammar and semantics remain an external dependency. The implementation is still a preliminary subset and must not be described as fully MOLT-compatible until compared with the canonical MOLT specification. Full language conformance, SPA route navigation, dev server/HMR, browser/accessibility/visual QA and release-readiness gates remain outstanding.
 
 ### Stage 11 — release readiness and distribution
 

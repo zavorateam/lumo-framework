@@ -230,7 +230,7 @@ Each entry retains the name followed by a props block. Existing positional short
 
 Property expressions are compiled into _lumo/actions.mjs and evaluated against the current immutable state snapshot. They are re-evaluated after a state commit. Component properties can therefore depend on application state without embedding a separate template DSL.
 
-JavaScript component instances may return an optional update(props, context) method. The runtime calls it when resolved props change after a state commit. context.props and context.state are live getters. Components may instead subscribe directly through context.store.subscribe(...). A component that implements neither update handling nor a store subscription will not visually reconcile changed props on its own.
+JavaScript component instances may return an optional synchronous update({ props, previousProps }, context) method. The runtime validates props against the descriptor schema before calling it when resolved props change after a state commit. context.props and context.state are live getters. Components may instead subscribe directly through context.store.subscribe(...). Automatic recreation for components without update handling is not implemented yet.
 
 Built-in component behavior:
 - bg: adds a fixed background layer and accepts color or background;
@@ -271,7 +271,7 @@ The meta block supports:
 - style: comma-separated local CSS file paths;
 - icon: local favicon path.
 
-Asset paths are resolved relative to the source file. Symlinks and path traversal that escape the project root are rejected. External resource URLs are not accepted by the current compiler.
+Asset paths are resolved relative to the source file. Unknown URL schemes, absolute paths, backslashes, symlinks and path traversal that escape the project root are rejected. CSS @import, url(), expression(), behavior and -moz-binding are also rejected until dependency-aware asset copying is implemented. This is intentionally restrictive: local CSS cannot yet reference fonts, images or imported stylesheets.
 
 ## 8. Build output
 
@@ -282,13 +282,14 @@ npx lumo check examples/molt-pre/site.ztmf
 npx lumo build examples/molt-pre/site.ztmf --out dist
 ~~~
 
-The current compiler builds one static page and emits:
+The page compiler builds one static page; a separate ztmf-site/1.0 manifest produces multiple independent static route directories and ordinary navigation links. Each page build emits:
 - index.html;
 - _lumo/manifest.json;
 - _lumo/actions.mjs;
 - _lumo/runtime.js;
 - _lumo/tasks.js;
-- copied local CSS, favicon and imported component modules.
+- copied local CSS, favicon and imported component modules;
+- first-party ESM background descriptors for blob, cubic and cnprtcl.
 
 The browser runtime hydrates global state bindings, delegates action events, manages cooperative tasks and mounts components. No server, SSR engine or telemetry endpoint is required.
 
