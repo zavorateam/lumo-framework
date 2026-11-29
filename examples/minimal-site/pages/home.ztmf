@@ -16,6 +16,7 @@ page {
         "."
       }
       Counter(value: state.count, label: "Clicks")
+      StatusBadge(value: state.count, label: "Current", on.activate: actions.increment)
       button(
         type: "button",
         on.click: actions.increment
