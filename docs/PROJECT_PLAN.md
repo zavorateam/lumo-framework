@@ -1,142 +1,178 @@
-# Lumo Framework — implementation plan
+# Lumo Framework — implementation and release plan
 
 **Plan baseline:** 2026-11-29  
-**Current implementation branch:** `work/runtime-contract`  
-**Status:** architecture/specification draft; no new runtime/compiler implementation or stable release exists.
+**Current branch:** work/molt-precompiler-v2  
+**Current milestone:** Stage 10 — integrated MOLT-pre compiler baseline  
+**Release status:** preliminary implementation; no public release exists.
 
 ## Product goal
 
-Lumo is a browser-first JavaScript framework for static websites and interactive browser applications. It is being redesigned around a formal source language, deterministic compiler, static-first output and a browser runtime.
+Lumo is a browser-first framework and compiler for static websites and interactive browser applications. Its .ztmf source is intended to be a web-oriented pre-form of the owner's MOLT programming language, combined with the existing ZTMF HTML/content and component syntax.
 
 The target product includes:
-- **ZTMF v1**, a new versioned declarative source language;
-- separate ZTMF, Markdown and HTML compiler frontends;
-- one typed AST/normalized IR and deterministic compiler pipeline;
-- usable static HTML for each route plus a browser runtime for hydration and SPA navigation;
-- one app-wide reactive state store;
-- one component contract shared by declarative ZTMF and JavaScript ES modules;
-- sitemap-driven route/navigation data;
-- a Dev Server and production build using the same compiler core;
-- an optional extension/plugin API with explicit versioning and lifecycle rules;
+- MOLT language integration and a versioned .ztmf source format;
+- a parser, AST, semantic/type validation and normalized compiler representation;
+- authored HTML content and ZTMF component declarations;
+- JavaScript component modules under one component contract;
+- one application-wide reactive store and deterministic action dispatch;
+- multi-route static output and browser-side navigation;
+- a Dev Server and production build using one compiler core;
+- Markdown and standalone HTML inputs as separate frontends;
+- optional extensions/plugins with explicit versioning and lifecycle rules;
 - Tailwind v4 compatibility without a runtime Tailwind dependency;
-- accessibility, responsive layout, browser compatibility, performance and security verification;
-- GitHub Releases, directly deployable browser builds and npm distribution.
+- browser, security, accessibility, performance and reproducible-build verification;
+- GitHub Releases, a deployable browser build and npm distribution.
 
-The framework must remain useful without a required application backend, hidden telemetry or mandatory external service.
+The application must remain usable without a required backend, hidden telemetry or mandatory external service.
 
-## Owner-approved decisions
+## Owner decisions
 
 | Area | Decision |
 |---|---|
 | License | Apache-2.0 |
-| Distribution | GitHub Releases and compiled browser build are the priorities; npm is also intended |
-| ZTMF compatibility | New versioned syntax; no legacy parser, adapter, fallback or implicit converter |
-| Previous implementation | Historical reference only under `legacy/prototype/`; not imported by the new runtime |
+| Distribution | GitHub Releases and compiled browser build first; npm is also intended |
+| Source language | MOLT pre-form plus existing ZTMF component syntax; standalone ZTMF DSL is rejected |
+| Legacy compatibility | No old parser, adapter, fallback or implicit syntax conversion |
 | Branch protection | Do not enable branch protection or repository rulesets |
-| Automated checks | CI, CodeQL and Secret Scanning must run on pushes and pull requests; scheduled scans remain configured |
-| Website migration | `zavorateam.github.io` remains read-only until Lumo is implemented and accepted |
+| Automated checks | CI, CodeQL and Secret Scanning on pushes and pull requests; scheduled scans retained |
+| Downstream website | Read-only until Lumo is implemented and explicitly accepted |
 
-Because branch protection is intentionally disabled, workflow checks are automated quality gates but are not configured as GitHub-required merge checks.
+The canonical MOLT grammar and static semantics remain authoritative. The current MOLT-pre subset must be reconciled with the main MOLT project specification before its syntax is declared stable.
 
-## Repository baseline and current stage status
-
-### Gate 0 — baseline and scope
-
-Completed. The legacy repository and the downstream website consumer were inspected. The website repository has not been modified.
+## Stage report
 
 ### Stage 1 — repository foundation
 
-**Status: SUCCESS at the bootstrap scope.**
+**SUCCESS at bootstrap scope.** Project instructions, Design Canon compliance map, implementation plan, Node tooling, lockfile and initial tests were created. The npm package remains private.
 
-Created project instructions, normative compliance mapping, a tracked implementation plan, Node tooling, lockfile, syntax checks and the initial source-contract test harness. The initial tests were subsequently replaced with tests for the new specification and isolation of the historical prototype.
+### Stage 2 — CI and supply-chain gates
 
-### Stage 2 — CI, supply-chain checks and draft release automation
+**PARTIAL.** Node 22/24 CI, npm audit, SPDX SBOM, CodeQL, full-history secret scanning, Dependency Review, Dependabot, Pages gating and draft GitHub Release automation are configured. CI, CodeQL and Secret Scanning were confirmed successful on the previous validated commit. Dependency Review has not yet been exercised on a PR; Pages deployment and draft-release automation have not been run.
 
-**Status: PARTIAL.**
+Branch protection remains disabled as explicitly requested.
 
-Configured:
-- Node 22/24 CI, lockfile install, project checks, npm audit and SPDX SBOM;
-- CodeQL security-extended analysis;
-- full-history TruffleHog secret scanning;
-- Dependency Review on pull requests;
-- Dependabot updates;
-- a Pages workflow gated on successful CI from `main`;
-- tag-triggered draft GitHub Releases with source archives, SBOM and checksums.
+### Stage 3 — source language direction
 
-CI, CodeQL and Secret Scanning completed successfully on the previous Stage 2 head `0ba74746d3bca8290d08c3a12bd797872601cc5d`. The current branch must pass them again after Stage 3–4 changes. Dependency Review has not yet been exercised on a pull request. Pages deployment and draft-release automation have not been run. No release, tag, npm publication or production deployment has been created.
+**SUCCESS as an owner-directed redesign; language conformance remains PARTIAL.**
 
-Branch protection and repository rulesets remain unchanged and must remain disabled under the current owner decision.
+The earlier standalone ZTMF v1 DSL and its ADR are marked superseded. ADR 0003 and docs/spec/molt-pre-ztmf-v0.1.md establish MOLT pre 0.1:
+- MOLT-style let, fn, task, struct, enum, match, typed parameters, expressions and unit literals;
+- a cont block containing authored HTML;
+- the existing components = name { ... }, ... component declaration shape;
+- explicit imports for JavaScript component modules.
 
-### Stage 3 — ZTMF language and compiler specification
+The grammar is an implemented preliminary subset, not the complete canonical MOLT language.
 
-**Status: SPECIFICATION DRAFTED; implementation pending.**
+### Stage 4 — parser, AST and JavaScript generation
 
-Created:
-- ADR 0001 documenting the new language and explicit rejection of legacy compatibility;
-- ZTMF v1 grammar, lexical/semantic rules, expression restrictions and input boundaries;
-- compiler pipeline specification for separate ZTMF, Markdown and HTML frontends and one normalized IR;
-- archive boundary for the old prototype, removing its old entrypoints from the repository root;
-- specification tests and updated project documentation.
+**PARTIAL implementation.**
 
-The grammar and pipeline are proposals pending owner review. No parser, AST implementation, compiler or conformance test suite exists yet.
+Implemented:
+- tokenizer and syntax errors with source positions;
+- top-level parser for imports, metadata, state, functions, tasks, structs, enums and body/component declarations;
+- expression and statement AST;
+- JavaScript generation for the implemented expression and statement subset;
+- literal initial-state extraction.
 
-### Stage 4 — browser runtime, state and component contract
+Outstanding:
+- full canonical MOLT parser and semantic/type checker;
+- generic, ownership, trait and broader pattern/type semantics;
+- compile-time validation of all imported module symbols and component props;
+- conformance against the canonical MOLT grammar.
 
-**Status: SPECIFICATION DRAFTED; implementation pending.**
+### Stage 5 — static compiler and CLI
 
-Created:
-- ADR 0002 for the ES-module browser runtime, static-first startup, app-wide state and component model;
-- browser runtime v1 draft, including route resolution, navigation transactions, history, action dispatch, events, recovery and security boundaries;
-- component contract v1 draft shared by declarative and JavaScript components;
-- a minimal site example containing a ZTMF site manifest, page, declarative component and action module, plus a JavaScript component example.
+**PARTIAL implementation.**
 
-These documents define intended behavior, not implemented behavior. Stage 4 is ready for owner architecture/API review.
+Implemented:
+- project compiler entrypoint;
+- static HTML generation;
+- action module and versioned runtime manifest output;
+- local CSS/icon/component module copying;
+- project-root and same-origin resource boundary checks;
+- temporary-stage build with backup/restore behavior;
+- CLI commands check and build.
 
-**Owner checkpoint:** stop after Stages 3–4. Do not start Stage 5 until this checkpoint is reviewed.
+The current compiler builds one page per source entry. The final build format must support multiple routes and complete asset/route manifests.
 
-### Stage 5 — parser/compiler implementation, developer tooling and static build
+### Stage 6 — browser runtime and component execution
 
-Implement the ZTMF lexer/parser and semantic validator against the reviewed specification; add typed AST and normalized IR; implement the Markdown and HTML frontends; then build deterministic static output. Add CLI, Dev Server, asset handling, source maps where appropriate and HMR. Development and production must use the same compiler core.
+**PARTIAL implementation.**
 
-The release pipeline must include the compiled browser build as an asset alongside source archives. npm package entrypoints and exports are defined only when the package actually contains usable compiler/runtime modules.
+Implemented:
+- ES module browser runtime, no legacy window.Lumo global;
+- app-wide immutable state snapshots;
+- synchronous action reducers and atomic patch validation;
+- DOM state bindings and delegated action events;
+- built-in bg, theme and back components;
+- imported JavaScript components with a versioned descriptor, mount points, AbortSignal and cleanup.
 
-### Stage 6 — styling, Tailwind and visual quality
+Outstanding:
+- route-aware navigation and transactional route replacement;
+- declarative component-file frontend;
+- robust component updates, hydration reconciliation and complete slot semantics;
+- error boundaries and recoverability for all lifecycle paths;
+- browser integration tests and accessibility testing.
 
-Test with Tailwind Preflight enabled and disabled, Tailwind v4 class scanning, CSS scoping, themes, responsive reflow, keyboard interaction, reduced motion and accessibility. Add browser-based visual regression fixtures.
+### Stage 7 — developer experience and multi-source pipeline
 
-**Owner checkpoint:** stop after Stages 5–6 for visual and compatibility review.
+**NOT STARTED.**
 
-### Stage 7 — hardening and release readiness
+Add Dev Server, HMR, incremental invalidation, source maps, multiple route compilation, Markdown frontend, standalone HTML frontend and a complete shared IR. Development and production must call the same compiler core.
 
-Complete parser/runtime/browser tests, adversarial input and security tests, performance budgets, a documented browser support matrix, API documentation, examples, migration guidance, SBOM and reproducible release validation.
+### Stage 8 — styling and visual quality
 
-### Stage 8 — public release approval
+**NOT STARTED.**
 
-Prepare a GitHub Release with source archives, checksums, SBOM and the compiled browser build. Review the draft, release notes, license inventory, signatures/provenance where supported and unresolved findings. npm publication is a separate distribution action and requires a complete package, passing gates and explicit owner approval.
+Verify Tailwind v4 class scanning, Preflight enabled/disabled, CSS scoping, themes, responsive layouts, keyboard interactions, reduced motion and accessibility. Add screenshot-based browser regression fixtures.
 
-**Owner checkpoint:** stop after Stages 7–8. No public release or npm publication occurs automatically merely because CI passes.
+### Stage 9 — security and reliability hardening
 
-### Stage 9 — downstream website migration
+**PARTIAL BASELINE ONLY.**
 
-Only after Lumo has been implemented and accepted, migrate `zavorateam/zavorateam.github.io`. Rewrite its existing `.ztmf` files to ZTMF v1, connect the new browser build, validate all routes/assets/interactions and prepare a separate review/deployment. The website repository remains read-only until that later task is explicitly authorized.
+The current implementation rejects local path escape and executable/remote resource schemes, validates action patches and avoids eval/Function. It still needs adversarial parser tests, comprehensive XSS/URL/CSS tests, CSP checks, dependency review on PR, browser fault-injection and component lifecycle leak tests.
 
-## Quality and release gates
+### Stage 10 — integrated MOLT-pre compiler milestone
+
+**CURRENT DELIVERY: PARTIAL / PREVIEW.**
+
+This milestone consists of the MOLT-pre tokenizer/parser, code generator, one-page static compiler, CLI, browser state/action runtime, ZTMF component tail, a working example project and automated tests.
+
+Stage 10 acceptance requires:
+1. Node 22 and 24 CI green on the final branch head.
+2. CodeQL and Secret Scanning successful on that same head.
+3. Parser, compiler, static output and runtime unit tests passing.
+4. A clean static build from the example project.
+5. Resource traversal and unsafe-action rejection tests.
+6. Documentation explicitly describing the supported subset and omissions.
+
+Passing Stage 10 does not mean stable release readiness. The complete canonical MOLT integration, multi-route compiler, Dev Server/HMR, Markdown/HTML frontends, Tailwind/browser QA and release asset pipeline remain later work.
+
+### Stage 11 — release readiness and distribution
+
+Prepare reproducible source archives, SBOM, checksums and the compiled browser build for GitHub Releases. Verify package contents, npm exports and install-from-tarball behavior. Run security, browser, accessibility, performance and license gates. Keep npm publication and public release as explicit separate owner-approved actions.
+
+### Stage 12 — downstream website migration
+
+Only after Lumo has been implemented and accepted, migrate zavorateam/zavorateam.github.io. Rewrite existing .ztmf files to the agreed MOLT-pre or later stable language version, validate every route, asset and interaction, then prepare a separate review and deployment. The website repository remains read-only until this stage is explicitly authorized.
+
+## Release quality gates
 
 A release candidate must pass:
-1. Deterministic parser/compiler unit and fixture tests, including malformed and adversarial input.
-2. Runtime/state/action/event and component lifecycle/cleanup tests.
-3. Browser integration tests for routing, history, reload, focus, keyboard, touch and failure recovery.
-4. Security checks for HTML injection, URL schemes, CSS/resource origins, dependency vulnerabilities, secrets and workflow permissions.
-5. Tailwind compatibility and CSS isolation tests.
-6. Accessibility checks, including keyboard navigation, focus visibility, semantic output, contrast and reduced motion.
-7. Cross-browser tests against the documented support matrix.
-8. Reproducible browser build, artifact checksums, license inventory and release notes.
-9. Independent review of the final diff and unresolved high-severity findings.
+1. Canonical MOLT language conformance and deterministic parser/compiler fixture tests.
+2. Multi-route static build and reproducible double-build checks.
+3. Runtime/state/action/event and component lifecycle/cleanup tests.
+4. Browser integration for routing, history, reload, keyboard, touch, focus and failure recovery.
+5. Security tests for markup, URLs, CSS/resource origins, path traversal, CSP and dependencies.
+6. Tailwind compatibility, accessibility and responsive visual tests.
+7. Documented cross-browser matrix and performance budgets.
+8. Source/browser artifacts, checksums, license inventory, SBOM and npm package verification.
+9. Independent review of unresolved critical/high findings and the final diff.
 
 ## Explicit constraints
 
-- The website repository is read-only until Stage 9.
+- The downstream website repository stays read-only until Stage 12.
 - No default-branch merge, public release, npm publication or production deployment is authorized by implementation work alone.
-- Branch protection and repository rulesets must not be enabled without a later owner decision.
+- Branch protection and repository rulesets remain disabled.
 - CI, CodeQL and Secret Scanning must remain configured for pushes and pull requests.
-- Do not claim specifications, examples or static checks prove product implementation or release readiness.
+- Specifications, examples, syntax tests and one-page output must not be presented as a complete production-ready framework.
