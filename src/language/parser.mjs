@@ -47,13 +47,15 @@ class Parser {
   parse() {
     this.skipNL();
     this.expectId("molt");
-    const major = this.expectType("number").value;
-    this.expect(".");
-    const minor = this.expectType("number").value;
-    if (major !== 0 || minor !== 1) this.error("Unsupported MOLT pre version " + major + "." + minor);
+    const versionToken = this.expectType("number");
+    const versionText = this.source.slice(versionToken.start, versionToken.end);
+    if (!/^\d+\.\d+$/.test(versionText)) {
+      this.error('Expected language version in the form "0.1"', versionToken);
+    }
+    if (versionText !== "0.1") this.error("Unsupported MOLT pre version " + versionText, versionToken);
     const ast = {
       type: "MoltProgram",
-      version: String(major) + "." + String(minor),
+      version: versionText,
       imports: [], meta: {}, state: {}, functions: [], tasks: [],
       structs: [], enums: [], body: { html: "", components: [] }
     };

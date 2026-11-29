@@ -25,7 +25,7 @@ test("package metadata declares the approved license and a private executable pa
 
 test("MOLT pre 0.1 specification describes MOLT declarations and ZTMF components", async () => {
   const spec = await read("docs/spec/molt-pre-ztmf-v0.1.md");
-  assert.match(spec, /molt 0\\.1/);
+  assert.match(spec, /molt 0\.1/);
   assert.match(spec, /pre-form of the user's MOLT programming language/);
   assert.match(spec, /components = name/);
   assert.match(spec, /cont/);
@@ -69,7 +69,7 @@ test("MOLT pre example is complete", async () => {
 test("Apache license text is present", async () => {
   const license = await read("LICENSE");
   assert.match(license, /Apache License/);
-  assert.match(license, /Version 2\\.0, January 2004/);
+  assert.match(license, /Version 2\.0, January 2004/);
   assert.match(license, /Grant of Patent License/);
   assert.match(license, /END OF TERMS AND CONDITIONS/);
 });
