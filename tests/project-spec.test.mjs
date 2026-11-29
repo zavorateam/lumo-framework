@@ -41,14 +41,44 @@ test("compiler spec defines separate frontends and one normalized IR", async () 
   assert.match(spec, /previous successful output intact/);
 });
 
-test("legacy prototype is explicitly isolated from the new runtime", async () => {
+test("browser runtime contract specifies state, events, routing and recovery", async () => {
+  const spec = await read("docs/spec/browser-runtime-v1.md");
+  assert.match(spec, /one application-wide reactive store/);
+  assert.match(spec, /synchronous, deterministic and side-effect-free/);
+  assert.match(spec, /Navigation transaction/);
+  assert.match(spec, /history\.pushState/);
+  assert.match(spec, /No `eval`, `Function`/);
+});
+
+test("declarative and JavaScript components share one versioned lifecycle", async () => {
+  const spec = await read("docs/spec/component-contract-v1.md");
+  assert.match(spec, /lumo\.component\/1/);
+  assert.match(spec, /same contract/);
+  assert.match(spec, /create\(context\)/);
+  assert.match(spec, /AbortSignal/);
+  assert.match(spec, /single root/);
+  assert.match(spec, /reverse registration order/);
+});
+
+test("minimal examples cover site, page, declarative component and JavaScript modules", async () => {
+  const files = [
+    "examples/minimal-site/site.ztmf",
+    "examples/minimal-site/pages/home.ztmf",
+    "examples/minimal-site/components/counter.ztmf",
+    "examples/minimal-site/actions.js",
+    "examples/minimal-site/components/status-badge.js"
+  ];
+  for (const path of files) assert.equal(await exists(path), true, path);
+});
+
+test("historical prototype is isolated from the new runtime", async () => {
   const archive = await read("legacy/prototype/README.md");
   assert.match(archive, /historical inspection only/);
   assert.match(archive, /MUST NOT be imported/);
   assert.equal(await exists("lumo.js"), false);
   assert.equal(await exists("lumo-bg.js"), false);
   assert.equal(await exists("lumo-theme.js"), false);
-  assert.equal(await exists("tests/legacy-contract.test.mjs"), false);
+  assert.equal(await exists("tests/legacy-contract.test.mjs"), true);
 });
 
 test("Apache license text is present", async () => {
