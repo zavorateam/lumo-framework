@@ -353,11 +353,20 @@ export async function start(options = {}) {
           button.style.left = position.includes("right") ? "auto" : "1rem";
         };
         applyPosition(resolveComponentProps(definition.name, store.getSnapshot()));
+        const applyTheme = (requestedTheme) => {
+          const theme = requestedTheme === "dark" ? "dark" : "light";
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.classList.toggle("lumo-dark", theme === "dark");
+          document.documentElement.classList.toggle("dark-mode", theme === "dark");
+          if (document.body) {
+            document.body.dataset.theme = theme;
+            document.body.classList.toggle("dark-mode", theme === "dark");
+          }
+        };
         const initialTheme = document.documentElement.dataset.theme || "light";
-        document.documentElement.dataset.theme = initialTheme;
+        applyTheme(initialTheme);
         const toggle = () => {
-          document.documentElement.dataset.theme =
-            document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+          applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
         };
         button.addEventListener("click", toggle, { signal: abort.signal });
         document.body.append(button);

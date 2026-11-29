@@ -69,7 +69,7 @@
     }
 
     _themePalette() {
-        const theme = (document.body && document.body.dataset && document.body.dataset.theme) || (document.documentElement.classList.contains('lumo-dark') ? 'dark' : 'light');
+        const theme = (document.body && document.body.dataset && document.body.dataset.theme) || document.documentElement.dataset.theme || (document.documentElement.classList.contains('lumo-dark') ? 'dark' : 'light');
         const doc = getComputedStyle(document.documentElement);
         const topVar = doc.getPropertyValue('--cubic-top').trim();
         const frontVar = doc.getPropertyValue('--cubic-front').trim();
