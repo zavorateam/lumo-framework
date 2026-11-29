@@ -437,12 +437,8 @@ class Parser {
 
   parseBody() {
     const bodyToken = this.expectId("body");
-    const open = this.expect("{");
-    const closeIndex = this.findMatching(this.i - 1);
-    const close = this.tokens[closeIndex];
-    const raw = this.source.slice(open.end, close.start);
-    this.i = closeIndex + 1;
-    const result = splitBody(raw, this.source, bodyToken.start);
+    const rawToken = this.expectType("bodyblock");
+    const result = splitBody(rawToken.value, this.source, bodyToken.start);
     this.skipNL();
     return result;
   }
