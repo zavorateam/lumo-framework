@@ -10,7 +10,24 @@
   "scripts": {
     "check:syntax": "node scripts/check-syntax.mjs",
     "test": "node --test",
-    "check": "npm run check:syntax && npm test"
+    "check": "npm run check:syntax && npm test",
+    "molt:check": "node src/cli.mjs check examples/molt-pre/site.ztmf",
+    "molt:build": "node src/cli.mjs build examples/molt-pre/site.ztmf --out dist"
   },
-  "type": "module"
+  "type": "module",
+  "bin": {
+    "lumo": "src/cli.mjs"
+  },
+  "exports": {
+    ".": "./src/compiler/index.mjs",
+    "./compiler": "./src/compiler/index.mjs",
+    "./browser": "./src/runtime/browser.js",
+    "./language": "./src/language/parser.mjs"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    "docs/spec/molt-pre-ztmf-v0.1.md"
+  ]
 }
