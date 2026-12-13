@@ -25,6 +25,7 @@ Preserve the distinction between confirmed facts, inferences, hypotheses and unk
 - Do not implement the previous standalone ZTMF v1 grammar as a competing language.
 - Do not retain the old <meta>/<body> parser, Blocky parser, legacy window.Lumo API or implicit compatibility adapter.
 - The canonical MOLT grammar must be taken from the MOLT project itself when available. Do not silently invent language semantics or claim the current subset is the complete MOLT language.
+- Cookie management MUST be fully manual at the framework level: Lumo must never create, mutate, refresh, rotate, delete, clear, enumerate or otherwise manage cookies implicitly. Cookie operations require an explicit application/developer invocation. No cookie banners, consent managers, tracking/session cookies, or background cookie maintenance may be installed or triggered by the framework. See [ADR 0001](docs/adr/0001-manual-cookie-management.md) for the complete contract and browser-platform limitations.
 - CI, CodeQL and Secret Scanning are required on pushes and pull requests; scheduled scans remain configured.
 - Branch protection and repository rulesets MUST NOT be enabled unless the owner later explicitly changes this decision.
 - Public release, npm publication and production deployment remain separate actions and require their own gates/approval.
