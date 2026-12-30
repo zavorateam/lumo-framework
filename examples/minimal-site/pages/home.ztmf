@@ -1,28 +1,21 @@
-ztmf 1
-
-page {
-  meta {
-    title: "Lumo — Counter"
-    description: "A small ZTMF v1 example"
-    language: "en"
+<!DOCTYPE ztmf 1.0>
+meta {
+  title = "Lumo — Multi-route example"
+  lang = "en"
+  description = "A minimal multi-route ZTMF site."
+}
+let count: u32 = 0
+fn increment(state: State, payload: any) -> Patch {
+  return { count: state.count + 1 }
+}
+body {
+  cont {
+    <main>
+      <h1>ZTMF multi-route site</h1>
+      <p>Shared navigation is generated from the site manifest.</p>
+      <p>Count: <output data-molt-state="count">0</output></p>
+      <button type="button" data-molt-action="increment">Increment</button>
+    </main>
   }
-
-  view {
-    main(class: ["page", "page-home"]) {
-      h1 { "ZTMF v1 example" }
-      p {
-        "The global count is "
-        { state.count }
-        "."
-      }
-      Counter(value: state.count, label: "Clicks")
-      StatusBadge(value: state.count, label: "Current", on.activate: actions.increment)
-      button(
-        type: "button",
-        on.click: actions.increment
-      ) {
-        "Increment"
-      }
-    }
-  }
+  components = bg {effect: "cubic"}
 }

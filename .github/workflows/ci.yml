@@ -51,6 +51,11 @@ jobs:
         shell: bash
         run: |
           node src/cli.mjs check examples/molt-pre/site.ztmf
+          node src/cli.mjs site check examples/minimal-site/site.ztmf
+          SITE_OUT="$RUNNER_TEMP/lumo-site-preview"
+          node src/cli.mjs site build examples/minimal-site/site.ztmf --out "$SITE_OUT"
+          test -s "$SITE_OUT/index.html"
+          test -s "$SITE_OUT/_lumo/site-manifest.json"
           OUT_DIR="$RUNNER_TEMP/lumo-preview"
           node src/cli.mjs build examples/molt-pre/site.ztmf --out "$OUT_DIR"
           test -s "$OUT_DIR/index.html"
@@ -58,6 +63,9 @@ jobs:
           test -s "$OUT_DIR/_lumo/actions.mjs"
           test -s "$OUT_DIR/_lumo/runtime.js"
           test -s "$OUT_DIR/_lumo/tasks.js"
+          test -s "$OUT_DIR/_lumo/backgrounds/blob.js"
+          test -s "$OUT_DIR/_lumo/backgrounds/cubic.js"
+          test -s "$OUT_DIR/_lumo/backgrounds/cnprtcl.js"
           node --input-type=module - "$OUT_DIR/_lumo/manifest.json" <<'NODE'
           import { readFile } from "node:fs/promises";
           const file = process.argv[2];

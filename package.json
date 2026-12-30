@@ -12,7 +12,9 @@
     "test": "node --test",
     "check": "npm run check:syntax && npm test",
     "ztmf:check": "node src/cli.mjs check examples/molt-pre/site.ztmf",
-    "ztmf:build": "node src/cli.mjs build examples/molt-pre/site.ztmf --out dist"
+    "ztmf:build": "node src/cli.mjs build examples/molt-pre/site.ztmf --out dist",
+    "site:check": "node src/cli.mjs site check examples/minimal-site/site.ztmf",
+    "site:build": "node src/cli.mjs site build examples/minimal-site/site.ztmf --out dist"
   },
   "type": "module",
   "bin": {
